@@ -1,0 +1,4 @@
+node_modules/
+bundle/
+*.vsix
+.DS_Store

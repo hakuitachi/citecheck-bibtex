@@ -1,0 +1,121 @@
+{
+  "name": "citecheck-bibtex",
+  "displayName": "CiteCheck for BibTeX",
+  "description": "Verify BibTeX references against Crossref & OpenAlex, catch hallucinated DOIs, retractions, and arXiv preprints with safe backup-first fixes.",
+  "version": "0.1.0",
+  "publisher": "draftledger",
+  "pricing": "Free",
+  "license": "MIT",
+  "icon": "media/icon.png",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Linters",
+    "Other"
+  ],
+  "keywords": [
+    "bibtex",
+    "latex",
+    "citation",
+    "references",
+    "doi",
+    "crossref",
+    "openalex",
+    "academic",
+    "research",
+    "retraction",
+    "arxiv"
+  ],
+  "activationEvents": [
+    "onLanguage:bibtex",
+    "workspaceContains:**/*.bib"
+  ],
+  "main": "./bundle/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "citecheck.verifyCurrentFile",
+        "title": "CiteCheck: Verify Current .bib File"
+      },
+      {
+        "command": "citecheck.verifyWorkspace",
+        "title": "CiteCheck: Verify All Workspace .bib Files (Pro)"
+      },
+      {
+        "command": "citecheck.safeFixCurrentFile",
+        "title": "CiteCheck: Safe Fix .bib (Backup First, Pro)"
+      },
+      {
+        "command": "citecheck.exportReport",
+        "title": "CiteCheck: Export Verification Report (Pro)"
+      },
+      {
+        "command": "citecheck.activateLicense",
+        "title": "CiteCheck: Activate Pro License"
+      },
+      {
+        "command": "citecheck.checkLicenseStatus",
+        "title": "CiteCheck: Check License Status"
+      },
+      {
+        "command": "citecheck.deactivateLicense",
+        "title": "CiteCheck: Deactivate Pro License on This Device"
+      }
+    ],
+    "configuration": {
+      "title": "CiteCheck for BibTeX",
+      "properties": {
+        "citecheck.contactEmail": {
+          "type": "string",
+          "default": "",
+          "description": "Optional contact email included in Crossref & OpenAlex polite User-Agent headers for higher rate limits."
+        },
+        "citecheck.creem.productId": {
+          "type": "string",
+          "default": "prod_2HmM85AaBdc7B5iLs4me6K",
+          "description": "Creem Pro Product ID used to verify that a license key belongs to CiteCheck for BibTeX Pro (live product prod_2HmM85AaBdc7B5iLs4me6K)."
+        },
+        "citecheck.creem.checkoutUrl": {
+          "type": "string",
+          "default": "https://www.creem.io/payment/prod_2HmM85AaBdc7B5iLs4me6K",
+          "description": "External Creem checkout URL opened when upgrading to Pro ($15 one-time)."
+        },
+        "citecheck.creem.apiBaseUrl": {
+          "type": "string",
+          "default": "https://api.creem.io",
+          "description": "Creem License Client API base URL (use https://test-api.creem.io only for Creem test mode)."
+        },
+        "citecheck.dev.allowLocalTestLicense": {
+          "type": "boolean",
+          "default": false,
+          "description": "Developer/QA only: enable local offline test license key acceptance for pre-release testing. Must remain false in production."
+        }
+      }
+    },
+    "menus": {
+      "editor/title": [
+        {
+          "when": "resourceExtname == .bib",
+          "command": "citecheck.verifyCurrentFile",
+          "group": "navigation"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "build": "node esbuild.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test test/unit.test.ts",
+    "test:live": "node --import tsx --test test/live-api.test.ts",
+    "package": "npx @vscode/vsce package --no-dependencies"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/vscode": "^1.85.0",
+    "@vscode/vsce": "^3.2.2",
+    "esbuild": "^0.24.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

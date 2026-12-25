@@ -1,0 +1,66 @@
+# CiteCheck for BibTeX
+
+**Verify BibTeX references before you submit.** Catch hallucinated DOIs, metadata mismatches, retracted papers, outdated arXiv preprints, and local `.bib` hygiene issues directly inside **VS Code & Cursor** — without leaving your LaTeX workflow or uploading your manuscript.
+
+## Why CiteCheck for BibTeX?
+
+CiteCheck combines **offline BibTeX lint** with **Crossref/OpenAlex DOI verification inside VS Code & Cursor**.
+
+AI assistants and copy-pasted citations frequently introduce broken DOIs, wrong publication years, mismatched titles, or preprints that have long been published in peer-reviewed journals. CiteCheck checks your `.bib` files against **Crossref** and **OpenAlex**, surfaces actionable diagnostics with evidence links in the VS Code Problems panel, and never silently drops entries when applying fixes.
+
+## Free vs. Pro
+
+| Feature | Free | Pro ($15 one-time via Creem) |
+|---|---|---|
+| Lossless `.bib` local hygiene (duplicate citekeys, duplicate DOIs, near-duplicate titles, missing required fields, bad citekeys, unbalanced braces, placeholder checks) | Unlimited | Unlimited |
+| Online DOI / bibliographic verification via Crossref | First 30 entries per active `.bib` file | Unlimited |
+| Multi-source Crossref + OpenAlex corroboration | — | Included |
+| Workspace-wide scan across all `.bib` files | — | Included |
+| Retraction & withdrawal alerts (Crossref + OpenAlex `is_retracted`) | — | Included |
+| arXiv preprint → published venue upgrade detection | — | Included |
+| **Backup-first Safe One-Click Fix** (writes timestamped `.citecheck-backup-*` & verifies 0 entries lost) | — | Included |
+| Export verification report (Markdown & JSON) | — | Included |
+
+Pro is a **Bring-Your-Own-License (BYOL)** one-time $15 purchase billed outside the VS Code Marketplace via [Creem checkout](https://www.creem.io/payment/prod_2HmM85AaBdc7B5iLs4me6K). After purchase, run `CiteCheck: Activate Pro License` and paste the license key from your Creem receipt. Free features remain free forever.
+
+## Install (`.vsix` Direct Download)
+
+Download `citecheck-bibtex-0.1.0.vsix` from the [GitHub Releases](https://github.com/hakuitachi/citecheck-bibtex/releases/tag/v0.1.0) page, then install via CLI:
+
+```bash
+# VS Code
+code --install-extension citecheck-bibtex-0.1.0.vsix
+
+# Cursor
+cursor --install-extension citecheck-bibtex-0.1.0.vsix
+```
+
+Or open the Command Palette (`Ctrl+Shift+P` / `Cmd+Shift+P`) → `Extensions: Install from VSIX...` and select the downloaded file.
+
+## Commands
+
+Open the Command Palette (`Ctrl+Shift+P` / `Cmd+Shift+P`):
+
+- `CiteCheck: Verify Current .bib File`
+- `CiteCheck: Verify All Workspace .bib Files (Pro)`
+- `CiteCheck: Safe Fix .bib (Backup First, Pro)`
+- `CiteCheck: Export Verification Report (Pro)`
+- `CiteCheck: Activate Pro License`
+- `CiteCheck: Check License Status`
+- `CiteCheck: Deactivate Pro License on This Device`
+
+## Privacy & Data Handling
+
+- **No manuscript text is ever uploaded.**
+- Online verification sends only individual citation DOIs, titles, and first-author names to public academic APIs (**Crossref** and **OpenAlex**).
+- Pro license activation/validation sends only your license key and a non-identifying device label (e.g., `VS Code (hostname)`) to **Creem** (`/v1/client/licenses/*`). Your license key is stored in VS Code's encrypted `SecretStorage`.
+- No analytics, telemetry, or tracking beacons.
+- Full privacy policy: [https://draftledger.store/privacy/citecheck-bibtex](https://draftledger.store/privacy/citecheck-bibtex).
+
+## Note on Verification Accuracy
+
+Automated bibliographic matching relies on publisher metadata in Crossref and OpenAlex, which can occasionally have gaps or delays. Always confirm flagged entries via the provided evidence links before finalizing your bibliography.
+
+---
+
+Built by the team behind [AutoResearch](https://autoresearch.me) and [Draft & Ledger](https://draftledger.store).
