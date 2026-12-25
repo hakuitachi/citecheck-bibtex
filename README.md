@@ -23,7 +23,16 @@ AI assistants and copy-pasted citations frequently introduce broken DOIs, wrong 
 
 Pro is a **Bring-Your-Own-License (BYOL)** one-time $15 purchase billed outside the VS Code Marketplace via [Creem checkout](https://www.creem.io/payment/prod_2HmM85AaBdc7B5iLs4me6K). After purchase, run `CiteCheck: Activate Pro License` and paste the license key from your Creem receipt. Free features remain free forever.
 
-## Install (`.vsix` Direct Download)
+## Install
+
+### Option 1: Open VSX (Cursor, Windsurf, VSCodium)
+
+CiteCheck for BibTeX is live on [Open VSX](https://open-vsx.org/extension/draftledger/citecheck-bibtex):
+
+- **Cursor / Windsurf / VSCodium**: Open Extensions (`Ctrl+Shift+X` / `Cmd+Shift+X`), search **`CiteCheck for BibTeX`** (or `draftledger.citecheck-bibtex`), and click **Install**.
+- Or install from the [Open VSX listing](https://open-vsx.org/extension/draftledger/citecheck-bibtex).
+
+### Option 2: `.vsix` Direct Download (VS Code & Cursor)
 
 Download `citecheck-bibtex-0.1.0.vsix` from the [GitHub Releases](https://github.com/hakuitachi/citecheck-bibtex/releases/tag/v0.1.0) page, then install via CLI:
 
