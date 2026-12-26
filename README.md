@@ -1,5 +1,12 @@
 # CiteCheck for BibTeX
 
+[![Open VSX Version](https://img.shields.io/open-vsx/v/draftledger/citecheck-bibtex?color=10b981&label=Open%20VSX)](https://open-vsx.org/extension/draftledger/citecheck-bibtex)
+[![Open VSX Downloads](https://img.shields.io/open-vsx/dt/draftledger/citecheck-bibtex?color=34d399&label=Downloads)](https://open-vsx.org/extension/draftledger/citecheck-bibtex)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+![CiteCheck for BibTeX — BibTeX & DOI Verification inside VS Code and Cursor](docs/images/01-cover.png)
+
+
 **Verify BibTeX references before you submit.** Catch hallucinated DOIs, metadata mismatches, retracted papers, outdated arXiv preprints, and local `.bib` hygiene issues directly inside **VS Code & Cursor** — without leaving your LaTeX workflow or uploading your manuscript.
 
 ## Why CiteCheck for BibTeX?
@@ -7,6 +14,16 @@
 CiteCheck combines **offline BibTeX lint** with **Crossref/OpenAlex DOI verification inside VS Code & Cursor**.
 
 AI assistants and copy-pasted citations frequently introduce broken DOIs, wrong publication years, mismatched titles, or preprints that have long been published in peer-reviewed journals. CiteCheck checks your `.bib` files against **Crossref** and **OpenAlex**, surfaces actionable diagnostics with evidence links in the VS Code Problems panel, and never silently drops entries when applying fixes.
+
+## Visual Walkthrough
+
+| Live Diagnostics & Problems Panel | Retraction & arXiv-to-Published Alerts |
+|---|---|
+| ![Diagnostics](docs/images/02-diagnostics.png) | ![Retraction and arXiv](docs/images/03-retraction-arxiv.png) |
+
+| Backup-First Safe One-Click Fix & Exportable Report |
+|---|
+| ![Safe Fix and Report](docs/images/04-safe-fix-report.png) |
 
 ## Free vs. Pro
 
@@ -72,4 +89,8 @@ Automated bibliographic matching relies on publisher metadata in Crossref and Op
 
 ---
 
-Built by the team behind [AutoResearch](https://autoresearch.me) and [Draft & Ledger](https://draftledger.store).
+**Related Academic Tools & Resources**
+- Product Page: [Draft & Ledger — CiteCheck for BibTeX](https://draftledger.store/products/citecheck-bibtex)
+- Companion Extension: [LaTeX Preflight](https://github.com/hakuitachi/latex-preflight) (double-blind anonymization & venue submission check)
+- Free Web Academic Micro-Tools: [CiteFlow Web Hub](https://citeflow-web-hub.vercel.app)
+- Built by the team behind [AutoResearch](https://autoresearch.me) and [Draft & Ledger](https://draftledger.store).

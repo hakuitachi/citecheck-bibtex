@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1 (2026-12-26)
+
+- New distinct vector icon (citation card with verification shield and checkmark).
+- Store and README visuals refreshed; no functional changes.
+
 ## 0.1.0 (2026-12-25)
 
 - Initial MVP release of CiteCheck for BibTeX.
