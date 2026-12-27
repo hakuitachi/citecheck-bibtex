@@ -73,12 +73,18 @@ export class CreemLicenseClient {
         return { ok: true, status: res.status, data: parsed as CreemLicenseResponse };
       }
 
+      const apiMessage = Array.isArray(parsed?.message)
+        ? parsed.message.map(String).join("; ")
+        : typeof parsed?.message === "string"
+          ? parsed.message
+          : undefined;
+
       if (res.status === 404) {
         return {
           ok: false,
           kind: "not_found",
           status: 404,
-          error: parsed?.message || "License key or instance not found (404).",
+          error: apiMessage || "License key or instance not found (404).",
         };
       }
 
@@ -87,7 +93,7 @@ export class CreemLicenseClient {
           ok: false,
           kind: "bad_request",
           status: 400,
-          error: parsed?.message || "License request rejected (400: expired, disabled, or activation limit reached).",
+          error: apiMessage || "License request rejected (400: expired, disabled, or activation limit reached).",
         };
       }
 
@@ -96,7 +102,7 @@ export class CreemLicenseClient {
         ok: false,
         kind: "transient",
         status: res.status,
-        error: parsed?.message || `Creem API transient error (HTTP ${res.status}).`,
+        error: apiMessage || `Creem API transient error (HTTP ${res.status}).`,
       };
     } catch (err: any) {
       clearTimeout(timer);

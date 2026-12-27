@@ -16,6 +16,8 @@ import { formatCheckOutput, freeLimitPrompt } from "./report/checkSummary";
 import { LicenseManager, LicenseConfig } from "./license/licenseManager";
 
 let diagnosticCollection: vscode.DiagnosticCollection;
+const ONBOARDING_SEEN_KEY = "citecheck.onboarding.seen";
+let showFirstInstallHint = false;
 let statusBarItem: vscode.StatusBarItem;
 let outputChannel: vscode.OutputChannel;
 let licenseManager: LicenseManager;
@@ -91,6 +93,16 @@ function refreshLocalHygiene(doc: vscode.TextDocument): void {
 }
 
 async function updateStatusBar(isPro: boolean, summaryText?: string): Promise<void> {
+  if (!isPro && !summaryText && showFirstInstallHint) {
+    statusBarItem.text = "$(mortar-board) CiteCheck: Quick Start";
+    statusBarItem.tooltip = "New to CiteCheck for BibTeX? Click to open the 4-step Getting Started guide.";
+    statusBarItem.command = "citecheck.openWalkthrough";
+    statusBarItem.show();
+    return;
+  }
+  if (isPro || summaryText) {
+    showFirstInstallHint = false;
+  }
   const badge = isPro ? "$(verified-filled) CiteCheck Pro" : "$(book) CiteCheck Free · Unlock Pro ($15)";
   statusBarItem.text = summaryText ? `${badge}: ${summaryText}` : badge;
   statusBarItem.tooltip = isPro
@@ -169,6 +181,11 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 
   context.subscriptions.push(diagnosticCollection, statusBarItem, outputChannel);
 
+  // One-time passive first-install status bar hint (never reappears on restarts/updates)
+  if (!context.globalState.get<boolean>(ONBOARDING_SEEN_KEY)) {
+    showFirstInstallHint = true;
+    await context.globalState.update(ONBOARDING_SEEN_KEY, true);
+  }
   // Check cached/online license status once at startup (24h throttled)
   const startupStatus = await licenseManager.checkStatus(false);
   await updateStatusBar(startupStatus.isPro);
@@ -378,6 +395,11 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   // Command: open the Getting Started walkthrough only when the user asks. Never opened on activation.
   context.subscriptions.push(
     vscode.commands.registerCommand("citecheck.openWalkthrough", async () => {
+      if (showFirstInstallHint) {
+        showFirstInstallHint = false;
+        const lic = await licenseManager.checkStatus(false);
+        await updateStatusBar(lic.isPro);
+      }
       await vscode.commands.executeCommand(
         "workbench.action.openWalkthrough",
         "draftledger.citecheck-bibtex#citecheckGettingStarted",
