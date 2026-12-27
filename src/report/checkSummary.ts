@@ -13,11 +13,33 @@ function entryWord(n: number): string {
   return n === 1 ? "entry" : "entries";
 }
 
+function plural(n: number, one: string, many: string): string {
+  return n + " " + (n === 1 ? one : many);
+}
+
+/** Label for entries whose metadata matched. Free does not check retractions, so it must not say "verified". */
+export function matchedLabel(isPro: boolean): string {
+  return isPro ? "verified" : "metadata matched";
+}
+
+export const FREE_RETRACTION_NOTE =
+  "Retractions were not checked on the Free tier (retraction checks are a Pro feature).";
+
+/** One-line completion summary for the notification. */
+export function finishedSummary(c: CheckCounts): string {
+  const head = c.isPro
+    ? `CiteCheck finished: ${c.verified}/${c.totalEntries} verified, ${c.flagged} flagged`
+    : `CiteCheck finished: ${c.verified}/${c.totalEntries} metadata matched, ${c.flagged} flagged`;
+  const tail = `, ${plural(c.hygieneIssues, "local hygiene issue", "local hygiene issues")}. `;
+  return head + tail + (c.isPro ? "" : FREE_RETRACTION_NOTE + " ") + "See Problems panel.";
+}
+
 /** Notification shown when the Free tier left entries unchecked. Quantifies the remainder. */
 export function freeLimitPrompt(c: CheckCounts): string {
   return (
     `CiteCheck Free checked ${c.checkedOnlineCount}/${c.totalEntries} entries ` +
-    `(${c.verified} verified, ${c.flagged} flagged, ${c.hygieneIssues} local hygiene issues). ` +
+    `(${c.verified} ${matchedLabel(c.isPro)}, ${c.flagged} flagged, ${plural(c.hygieneIssues, "local hygiene issue", "local hygiene issues")}). ` +
+    (c.isPro ? "" : FREE_RETRACTION_NOTE + " ") +
     `${c.skippedFreeCount} more ${entryWord(c.skippedFreeCount)} unchecked on Free tier. Unlock Pro ($15) to verify them.`
   );
 }
@@ -42,10 +64,11 @@ export function formatCheckOutput(c: CheckCounts): string {
     `CiteCheck: ${c.fileName}`,
     `Entries: ${c.totalEntries}`,
     `Checked online: ${c.checkedOnlineCount}${c.isPro ? " (Pro)" : " (Free tier, first 30 per file)"}`,
-    `Verified: ${c.verified}`,
+    c.isPro ? `Verified: ${c.verified}` : `Metadata matched: ${c.verified}`,
     `Flagged: ${c.flagged}`,
-    `Local hygiene issues: ${c.hygieneIssues}`,
+    `Local hygiene ${c.hygieneIssues === 1 ? "issue" : "issues"}: ${c.hygieneIssues}`,
     "Details are in the Problems panel.",
+    ...(c.isPro ? [] : [FREE_RETRACTION_NOTE]),
     proFooterLine(c),
   ];
   return lines.join("\n");

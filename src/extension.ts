@@ -12,7 +12,7 @@ import {
   formatReportJson,
   formatReportMarkdown,
 } from "./report/exporter";
-import { formatCheckOutput, freeLimitPrompt } from "./report/checkSummary";
+import { finishedSummary, formatCheckOutput, freeLimitPrompt } from "./report/checkSummary";
 import { LicenseManager, LicenseConfig } from "./license/licenseManager";
 
 let diagnosticCollection: vscode.DiagnosticCollection;
@@ -107,7 +107,7 @@ async function updateStatusBar(isPro: boolean, summaryText?: string): Promise<vo
   statusBarItem.text = summaryText ? `${badge}: ${summaryText}` : badge;
   statusBarItem.tooltip = isPro
     ? "CiteCheck for BibTeX Pro active — click to check license status"
-    : "CiteCheck for BibTeX Free (first 30 online checks/file) — click for Unlock Pro ($15)";
+    : "CiteCheck for BibTeX Free (first 30 online checks/file). Retractions are not checked on the Free tier — click for Unlock Pro ($15)";
   statusBarItem.command = isPro ? "citecheck.checkLicenseStatus" : "citecheck.statusBarAction";
   statusBarItem.show();
 }
@@ -267,7 +267,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
             (r) => r.status !== "verified" && r.status !== "skipped_free_limit"
           ).length;
 
-          await updateStatusBar(lic.isPro, `${verified} ok, ${issues} flagged`);
+          await updateStatusBar(lic.isPro, `${verified} ${lic.isPro ? "ok" : "metadata matched"}, ${issues} flagged`);
 
           const counts = {
             fileName: path.basename(editor.document.fileName),
@@ -296,7 +296,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
             }
           } else {
             vscode.window.showInformationMessage(
-              `CiteCheck finished: ${verified}/${report.totalEntries} verified, ${issues} flagged, ${report.hygieneIssues.length} local hygiene issues. See Problems panel.`
+              finishedSummary(counts)
             );
           }
         }
@@ -322,7 +322,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       await vscode.window.withProgress(
         {
           location: vscode.ProgressLocation.Notification,
-          title: `CiteCheck Pro: Scanning ${bibFiles.length} .bib file(s)...`,
+          title: `CiteCheck Pro: Scanning ${bibFiles.length} .bib ${bibFiles.length === 1 ? "file" : "files"}...`,
           cancellable: false,
         },
         async (progress) => {
@@ -336,7 +336,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
           }
           await updateStatusBar(true, `${bibFiles.length} files, ${totalFlagged} flagged`);
           outputChannel.appendLine(
-            `CiteCheck Pro scanned ${bibFiles.length} file(s) (${totalEntries} entries, ${totalFlagged} flagged). See Problems panel.`
+            `CiteCheck Pro scanned ${bibFiles.length} ${bibFiles.length === 1 ? "file" : "files"} (${totalEntries} entries, ${totalFlagged} flagged). See Problems panel.`
           );
           outputChannel.appendLine(
             "CiteCheck Pro: unlimited entries, workspace scan, retraction checks, safe fix, and report export are active."
@@ -344,7 +344,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
           outputChannel.appendLine("");
           outputChannel.show(true);
           vscode.window.showInformationMessage(
-            `CiteCheck Pro scanned ${bibFiles.length} file(s) (${totalEntries} entries, ${totalFlagged} flagged). See Problems panel.`
+            `CiteCheck Pro scanned ${bibFiles.length} ${bibFiles.length === 1 ? "file" : "files"} (${totalEntries} entries, ${totalFlagged} flagged). See Problems panel.`
           );
         }
       );
@@ -385,7 +385,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       }
 
       const confirm = await vscode.window.showInformationMessage(
-        `CiteCheck Pro will create a timestamped backup and apply ${plans.reduce((n, p) => n + p.fixes.length, 0)} verified field update(s) across ${plans.length} entry/entries.`,
+        `CiteCheck Pro will create a timestamped backup and apply ${plans.reduce((n, p) => n + p.fixes.length, 0)} verified field ${plans.reduce((n, p) => n + p.fixes.length, 0) === 1 ? "update" : "updates"} across ${plans.length} ${plans.length === 1 ? "entry" : "entries"}.`,
         "Backup & Apply Fixes",
         "Cancel"
       );

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.8 (2026-12-27)
+
+- Free tier: entries whose metadata matched are now labeled "metadata matched" instead of "verified", and the output, notification, and status bar state that retractions were not checked on the Free tier. Retraction detection remains a Pro feature.
+- Fixed singular/plural wording such as "1 local hygiene issue".
+
 ## 0.1.3 (2026-12-27)
 
 - Added a four-step Getting Started walkthrough (open a `.bib` file, run the first verification, review Pro capabilities, unlock Pro). It opens only from the Welcome/Walkthrough panel or `CiteCheck: Open Getting Started Walkthrough`, never on startup.

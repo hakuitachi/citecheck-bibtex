@@ -387,7 +387,7 @@ test("Free-tier prompt and check output quantify unchecked entries and end with 
 test("walkthrough manifest: 4 steps, packaged markdown media, real command links, no startup popup", async () => {
   const root = path.resolve(__dirname, "..");
   const pkg = JSON.parse(await fs.readFile(path.join(root, "package.json"), "utf8"));
-  assert.equal(pkg.version, "0.1.7");
+  assert.equal(pkg.version, "0.1.8");
   const walks = pkg.contributes.walkthroughs;
   assert.equal(walks.length, 1);
   const walk = walks[0];
@@ -469,4 +469,24 @@ test("accuracy: Unicode diacritics (Müller) and Chinese titles are preserved in
   assert.equal(authorOverlap("Müller, Rafael and Hinton, Geoffrey", ["Rafael Muller", "Geoffrey Hinton"]), 1);
   assert.ok(titleSimilarity("基于深度学习的机械故障诊断方法综述", "基于深度学习的机械故障诊断方法综述") === 1);
   assert.ok(titleSimilarity("基于深度学习的机械故障诊断方法综述", "基于深度学习的机械故障诊断") > 0.7);
+});
+
+test("Free tier says metadata matched and that retractions were not checked; singular hygiene wording", async () => {
+  const { finishedSummary } = await import("../src/report/checkSummary");
+  const free = { fileName: "refs.bib", totalEntries: 7, checkedOnlineCount: 7, skippedFreeCount: 0, verified: 4, flagged: 3, hygieneIssues: 1, isPro: false };
+  const out = formatCheckOutput(free);
+  assert.ok(out.includes("Metadata matched: 4"));
+  assert.equal(/Verified:/.test(out), false);
+  assert.ok(out.includes("Local hygiene issue: 1"));
+  assert.ok(out.includes("Retractions were not checked on the Free tier"));
+  const done = finishedSummary(free);
+  assert.ok(done.includes("4/7 metadata matched"));
+  assert.ok(done.includes("1 local hygiene issue."));
+  assert.equal(done.includes("hygiene issues"), false);
+  assert.ok(done.includes("Retractions were not checked"));
+  const pro = { ...free, isPro: true };
+  assert.ok(formatCheckOutput(pro).includes("Verified: 4"));
+  assert.equal(formatCheckOutput(pro).includes("Retractions were not checked"), false);
+  assert.ok(finishedSummary(pro).includes("4/7 verified"));
+  assert.ok(formatCheckOutput({ ...free, hygieneIssues: 2 }).includes("Local hygiene issues: 2"));
 });

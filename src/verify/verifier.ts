@@ -400,6 +400,11 @@ export async function verifyEntries(
     }
 
     const res = await verifyEntry(entry, opts);
+    if (!opts.isPro && res.status === "verified") {
+      res.message =
+        (/^Verified\b/.test(res.message) ? res.message.replace(/^Verified\b/, "Metadata matched") : "Metadata matched. " + res.message) +
+        " Retractions were not checked on the Free tier.";
+    }
     results.push(res);
     opts.onProgress?.(idx + 1, limit, entry.citekey);
 
