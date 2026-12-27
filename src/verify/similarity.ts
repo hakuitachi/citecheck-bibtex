@@ -46,14 +46,19 @@ export function stripLatex(text: string): string {
     .replace(/--/g, " ")
     // Remove LaTeX commands like \textbf{...} keeping inner text
     .replace(/\\[a-zA-Z]+\*?\s*\{([^}]*)\}/g, "$1")
-    // Remove standalone LaTeX escapes
+    // Handle LaTeX special letters like \L, \l, \O, \o
+    .replace(/\\([LlOo])\b/g, "$1")
+    // Remove standalone LaTeX accent escapes
     .replace(/\\['"`^~=.uvHcdb]\{?([a-zA-Z])\}?/g, "$1")
     .replace(/\\[a-zA-Z]+/g, " ")
     // Remove braces
     .replace(/[{}]/g, "")
     .replace(/&amp;/gi, " and ")
     .replace(/&/g, " and ")
-    .replace(/[^a-zA-Z0-9\s]/g, " ")
+    // Normalize Unicode diacritics (e.g. Müller -> Muller) while preserving CJK/Unicode letters
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^\p{L}\p{N}\s]/gu, " ")
     .toLowerCase()
     .replace(/\s+/g, " ")
     .trim();
@@ -61,9 +66,23 @@ export function stripLatex(text: string): string {
 
 export function tokenizeTitle(title: string): string[] {
   const stop = new Set(["a", "an", "the", "of", "in", "on", "for", "to", "and", "with", "by", "from", "at"]);
-  return stripLatex(title)
-    .split(" ")
-    .filter((w) => w.length > 1 && !stop.has(w));
+  const rawTokens = stripLatex(title).split(" ").filter(Boolean);
+  const out: string[] = [];
+  for (const w of rawTokens) {
+    if (/\p{Script=Han}/u.test(w)) {
+      const chars = [...w];
+      if (chars.length === 1) {
+        out.push(chars[0]);
+      } else {
+        for (let i = 0; i < chars.length - 1; i++) {
+          out.push(chars[i] + chars[i + 1]);
+        }
+      }
+    } else if (w.length > 1 && !stop.has(w)) {
+      out.push(w);
+    }
+  }
+  return out;
 }
 
 /**

@@ -168,6 +168,33 @@ async function scanSingleDocument(
 }
 
 
+
+const WORKSPACE_EXCLUDE = "**/{node_modules,.git,dist,build,out,bundle,.venv,__pycache__,.next,target}/**";
+
+async function resolveBibDocument(): Promise<vscode.TextDocument | undefined> {
+  const active = vscode.window.activeTextEditor?.document;
+  if (active && active.fileName.toLowerCase().endsWith(".bib")) {
+    return active;
+  }
+  const files = await vscode.workspace.findFiles("**/*.bib", WORKSPACE_EXCLUDE, 50);
+  if (files.length === 0) {
+    vscode.window.showWarningMessage("CiteCheck: No .bib file found in workspace. Open a .bib file first to verify references.");
+    return undefined;
+  }
+  let targetUri = files[0];
+  if (files.length > 1) {
+    const picked = await vscode.window.showQuickPick(
+      files.map((u) => ({ label: vscode.workspace.asRelativePath(u), uri: u })),
+      { placeHolder: "Select a .bib file to verify with CiteCheck" }
+    );
+    if (!picked) return undefined;
+    targetUri = picked.uri;
+  }
+  const doc = await vscode.workspace.openTextDocument(targetUri);
+  await vscode.window.showTextDocument(doc, { preview: false });
+  return doc;
+}
+
 async function openSiblingTool(
   extensionId: string,
   runCommand: string,
@@ -220,11 +247,11 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   // Command 1: Verify Current .bib File (Free up to 30 entries; Pro unlimited)
   context.subscriptions.push(
     vscode.commands.registerCommand("citecheck.verifyCurrentFile", async () => {
-      const editor = vscode.window.activeTextEditor;
-      if (!editor || !editor.document.fileName.toLowerCase().endsWith(".bib")) {
-        vscode.window.showWarningMessage("CiteCheck: Open a .bib file first to verify references.");
+      const resolvedDoc = await resolveBibDocument();
+      if (!resolvedDoc) {
         return;
       }
+      const editor = { document: resolvedDoc };
 
       const lic = await licenseManager.checkStatus(false);
       await vscode.window.withProgress(
@@ -428,13 +455,13 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 
   // Command: Unlock Pro ($15) — direct Creem checkout, only when the user asks
   context.subscriptions.push(
-    vscode.commands.registerCommand("citecheck.unlockPro", async () => {
     vscode.commands.registerCommand("citecheck.openBooktabsStudio", () =>
       openSiblingTool("draftledger.booktabs-studio", "booktabsStudio.convertToBooktabs", "@id:draftledger.booktabs-studio")
     ),
     vscode.commands.registerCommand("citecheck.openLatexPreflight", () =>
       openSiblingTool("draftledger.latex-preflight", "latexPreflight.checkCurrentFile", "@id:draftledger.latex-preflight")
     ),
+    vscode.commands.registerCommand("citecheck.unlockPro", async () => {
       await openProCheckout();
     })
   );

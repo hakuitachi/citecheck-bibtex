@@ -387,7 +387,7 @@ test("Free-tier prompt and check output quantify unchecked entries and end with 
 test("walkthrough manifest: 4 steps, packaged markdown media, real command links, no startup popup", async () => {
   const root = path.resolve(__dirname, "..");
   const pkg = JSON.parse(await fs.readFile(path.join(root, "package.json"), "utf8"));
-  assert.equal(pkg.version, "0.1.6");
+  assert.equal(pkg.version, "0.1.7");
   const walks = pkg.contributes.walkthroughs;
   assert.equal(walks.length, 1);
   const walk = walks[0];
@@ -432,4 +432,41 @@ test("walkthrough manifest: 4 steps, packaged markdown media, real command links
   assert.equal(openCalls.length, 2); // command id + workbench command string
   assert.ok(activateBody.includes('registerCommand("citecheck.openWalkthrough"'));
   assert.equal(pkg.activationEvents.some((e: string) => e === "*" || e.startsWith("onStartupFinished")), false);
+});
+
+test("accuracy: exact-title match with completely different authors is flagged as mismatch (CiteGuard-class collision)", async () => {
+  const bib = `@inproceedings{vaswani2017,
+  title={Attention Is All You Need},
+  author={Vaswani, Ashish and Shazeer, Noam and Parmar, Niki},
+  booktitle={NeurIPS},
+  year={2017}
+}`;
+  const parsed = parseBibTeX(bib);
+  const mockFetch: typeof fetch = (async () =>
+    new Response(
+      JSON.stringify({
+        message: {
+          items: [
+            {
+              DOI: "10.1007/978-3-030-99999-9_1",
+              title: ["Attention Is All You Need"],
+              author: [{ given: "John", family: "Otherauthor" }],
+              issued: { "date-parts": [[2023]] },
+              type: "book-chapter",
+            },
+          ],
+        },
+      }),
+      { status: 200, headers: { "Content-Type": "application/json" } }
+    )) as unknown as typeof fetch;
+
+  const { results } = await verifyEntries(parsed.entries, { isPro: false, fetchFn: mockFetch, delayMs: 0 });
+  assert.equal(results[0].status, "mismatch");
+});
+
+test("accuracy: Unicode diacritics (Müller) and Chinese titles are preserved in similarity", async () => {
+  const { titleSimilarity, authorOverlap } = await import("../src/verify/similarity");
+  assert.equal(authorOverlap("Müller, Rafael and Hinton, Geoffrey", ["Rafael Muller", "Geoffrey Hinton"]), 1);
+  assert.ok(titleSimilarity("基于深度学习的机械故障诊断方法综述", "基于深度学习的机械故障诊断方法综述") === 1);
+  assert.ok(titleSimilarity("基于深度学习的机械故障诊断方法综述", "基于深度学习的机械故障诊断") > 0.7);
 });

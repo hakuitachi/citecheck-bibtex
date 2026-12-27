@@ -1,6 +1,7 @@
 import { BibEntry } from "../bibtex/parser";
 import { lookupCrossrefByDoi, searchCrossrefByTitle, RemoteWork } from "./crossref";
 import { lookupOpenAlexByDoi, searchOpenAlexByTitle } from "./openalex";
+import { lookupArxivById } from "./arxiv";
 import {
   normalizeDoi,
   extractArxivId,
@@ -53,6 +54,7 @@ function pickBestCandidate(
 ): { work: RemoteWork; titleScore: number; authorScore: number } | undefined {
   const localTitle = entry.fields.title?.value;
   const localAuthor = entry.fields.author?.value;
+  const localYear = parseYear(entry.fields.year?.value);
   let best: { work: RemoteWork; titleScore: number; authorScore: number; rankScore: number } | undefined;
 
   for (const w of candidates) {
@@ -62,7 +64,9 @@ function pickBestCandidate(
       continue;
     }
     const publishedBonus = preferPublished && !w.isPreprint && w.doi ? 0.15 : 0;
-    const rankScore = tScore * 0.75 + aScore * 0.25 + publishedBonus;
+    const authorPenalty = localAuthor && w.authors.length > 0 && aScore === 0 ? -0.5 : 0;
+    const yearBonus = localYear && w.year && Math.abs(localYear - w.year) <= 1 ? 0.08 : 0;
+    const rankScore = tScore * 0.7 + aScore * 0.3 + publishedBonus + yearBonus + authorPenalty;
     if (!best || rankScore > best.rankScore) {
       best = { work: w, titleScore: tScore, authorScore: aScore, rankScore };
     }
@@ -228,7 +232,12 @@ export async function verifyEntry(
       ]);
       const combined = [...crSearch.works, ...oaSearch.works];
       const publishedBest = pickBestCandidate(entry, combined, true);
-      if (publishedBest && publishedBest.titleScore >= 0.8 && publishedBest.work.doi) {
+      if (
+        publishedBest &&
+        publishedBest.titleScore >= 0.8 &&
+        publishedBest.work.doi &&
+        !(localAuthor && publishedBest.work.authors.length > 0 && publishedBest.authorScore === 0)
+      ) {
         if (publishedBest.work.url) evidenceUrls.push(publishedBest.work.url);
         return {
           citekey: entry.citekey,
@@ -242,6 +251,34 @@ export async function verifyEntry(
           suggestedFixes: buildSuggestedFixes(entry, publishedBest.work, true),
         };
       }
+    }
+    // Verify the arXiv ID itself via arXiv Atom API before falling back to Crossref
+    const ax = await lookupArxivById(arxivId, { fetchFn: opts.fetchFn });
+    if (ax.work) {
+      const tScore = titleSimilarity(localTitle, ax.work.title);
+      const aScore = localAuthor ? authorOverlap(localAuthor, ax.work.authors) : 1;
+      if (tScore >= 0.65 && !(localAuthor && ax.work.authors.length > 0 && aScore === 0)) {
+        return {
+          citekey: entry.citekey,
+          line: entry.startLine,
+          status: "verified",
+          message: `Verified via arXiv (${arxivId}, title ${Math.round(tScore * 100)}%): "${ax.work.title}" (${ax.work.year ?? "?"}).`,
+          matchedWork: ax.work,
+          evidenceUrls,
+          titleScore: tScore,
+          authorScore: aScore,
+        };
+      }
+      return {
+        citekey: entry.citekey,
+        line: entry.startLine,
+        status: "mismatch",
+        message: `arXiv:${arxivId} resolves to a different paper: "${ax.work.title || "unknown"}" (${ax.work.year ?? "?"}) [title ${Math.round(tScore * 100)}%, author ${Math.round(aScore * 100)}%].`,
+        matchedWork: ax.work,
+        evidenceUrls,
+        titleScore: tScore,
+        authorScore: aScore,
+      };
     }
   }
 
@@ -310,8 +347,8 @@ export async function verifyEntry(
     };
   }
 
-  // Check author mismatch if both present
-  if (localAuthor && best.work.authors.length > 0 && best.authorScore === 0 && best.titleScore < 0.9) {
+  // Check author mismatch if both present (even on exact title match to prevent wrong-author collisions)
+  if (localAuthor && best.work.authors.length > 0 && best.authorScore === 0) {
     return {
       citekey: entry.citekey,
       line: entry.startLine,
