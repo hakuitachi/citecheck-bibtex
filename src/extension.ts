@@ -93,22 +93,30 @@ async function updateStatusBar(isPro: boolean, summaryText?: string): Promise<vo
   statusBarItem.text = summaryText ? `${badge}: ${summaryText}` : badge;
   statusBarItem.tooltip = isPro
     ? "CiteCheck for BibTeX Pro active — click to check license status"
-    : "CiteCheck for BibTeX Free (first 30 online checks/file) — click to activate Pro";
+    : "CiteCheck for BibTeX Free (first 30 online checks/file) — click for Unlock Pro ($15)";
+  statusBarItem.command = isPro ? "citecheck.checkLicenseStatus" : "citecheck.statusBarAction";
   statusBarItem.show();
 }
 
-async function promptUpgradeToPro(featureName: string): Promise<void> {
+function checkoutUrlWithSource(): string {
   const { checkoutUrl } = getExtensionConfig();
+  return checkoutUrl.includes("?")
+    ? `${checkoutUrl}&utm_source=vscode&utm_medium=extension`
+    : `${checkoutUrl}?utm_source=vscode&utm_medium=extension`;
+}
+
+async function openProCheckout(): Promise<void> {
+  await vscode.env.openExternal(vscode.Uri.parse(checkoutUrlWithSource()));
+}
+
+async function promptUpgradeToPro(featureName: string): Promise<void> {
   const choice = await vscode.window.showInformationMessage(
     `${featureName} is a CiteCheck Pro feature ($15 one-time via Creem, unlocks unlimited workspace scans, OpenAlex multi-source corroboration, retraction alerts, arXiv published upgrades, backup-first safe fix, and Markdown/JSON report export).`,
-    "Upgrade to Pro",
+    "Unlock Pro ($15)",
     "Enter License Key"
   );
-  if (choice === "Upgrade to Pro") {
-    const url = checkoutUrl.includes("?")
-      ? `${checkoutUrl}&utm_source=vscode&utm_medium=extension`
-      : `${checkoutUrl}?utm_source=vscode&utm_medium=extension`;
-    await vscode.env.openExternal(vscode.Uri.parse(url));
+  if (choice === "Unlock Pro ($15)") {
+    await openProCheckout();
   } else if (choice === "Enter License Key") {
     await vscode.commands.executeCommand("citecheck.activateLicense");
   }
@@ -199,11 +207,13 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
           if (report.skippedFreeCount > 0) {
             const action = await vscode.window.showInformationMessage(
               `CiteCheck Free checked ${report.checkedOnlineCount}/${report.totalEntries} entries (${verified} verified, ${issues} flagged, ${report.hygieneIssues.length} local hygiene issues). ${report.skippedFreeCount} remaining entries require Pro.`,
-              "Upgrade to Pro",
+              "Unlock Pro ($15)",
               "Enter License Key"
             );
-            if (action === "Upgrade to Pro" || action === "Enter License Key") {
-              await promptUpgradeToPro("Unlimited online verification");
+            if (action === "Unlock Pro ($15)") {
+              await openProCheckout();
+            } else if (action === "Enter License Key") {
+              await vscode.commands.executeCommand("citecheck.activateLicense");
             }
           } else {
             vscode.window.showInformationMessage(
@@ -337,6 +347,53 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 
       await fs.writeFile(saveUri.fsPath, content, "utf8");
       vscode.window.showInformationMessage(`CiteCheck Pro report exported to ${saveUri.fsPath}`);
+    })
+  );
+
+  // Command: Unlock Pro ($15) — direct Creem checkout, only when the user asks
+  context.subscriptions.push(
+    vscode.commands.registerCommand("citecheck.unlockPro", async () => {
+      await openProCheckout();
+    })
+  );
+
+  // Status bar click for Free users: offer checkout or license entry, never on startup
+  context.subscriptions.push(
+    vscode.commands.registerCommand("citecheck.statusBarAction", async () => {
+      const lic = await licenseManager.checkStatus(false);
+      await updateStatusBar(lic.isPro);
+      if (lic.isPro) {
+        vscode.window.showInformationMessage(`CiteCheck License Status: ${lic.message}`);
+        return;
+      }
+      const choice = await vscode.window.showQuickPick(
+        [
+          {
+            label: "Unlock Pro ($15)",
+            description: "One-time purchase on Creem",
+            action: "checkout",
+          },
+          {
+            label: "Enter License Key",
+            description: "Activate a key from your Creem receipt",
+            action: "activate",
+          },
+          {
+            label: "Check License Status",
+            description: lic.message,
+            action: "status",
+          },
+        ],
+        { placeHolder: "CiteCheck Free — unlock Pro or activate a license" }
+      );
+      if (!choice) return;
+      if (choice.action === "checkout") {
+        await openProCheckout();
+      } else if (choice.action === "activate") {
+        await vscode.commands.executeCommand("citecheck.activateLicense");
+      } else if (choice.action === "status") {
+        vscode.window.showInformationMessage(`CiteCheck License Status: ${lic.message}`);
+      }
     })
   );
 

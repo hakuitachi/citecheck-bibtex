@@ -1,13 +1,18 @@
 # CiteCheck for BibTeX
 
-[![Open VSX Version](https://img.shields.io/open-vsx/v/draftledger/citecheck-bibtex?color=10b981&label=Open%20VSX)](https://open-vsx.org/extension/draftledger/citecheck-bibtex)
-[![Open VSX Downloads](https://img.shields.io/open-vsx/dt/draftledger/citecheck-bibtex?color=34d399&label=Downloads)](https://open-vsx.org/extension/draftledger/citecheck-bibtex)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+**Verify BibTeX references before you submit.** Catch hallucinated DOIs, metadata mismatches, retracted papers, and outdated arXiv preprints inside VS Code & Cursor — without uploading your manuscript.
 
-![CiteCheck for BibTeX — BibTeX & DOI Verification inside VS Code and Cursor](docs/images/01-cover.png)
+[**Unlock Pro — $15 one-time**](https://www.creem.io/payment/prod_2HmM85AaBdc7B5iLs4me6K) · [Product page](https://draftledger.store/products/citecheck-bibtex) · [Privacy](https://draftledger.store/privacy/citecheck-bibtex)
 
+![CiteCheck for BibTeX — DOI verification, retraction flags, and backup-first fixes](https://raw.githubusercontent.com/hakuitachi/citecheck-bibtex/main/docs/images/01-cover.png)
 
-**Verify BibTeX references before you submit.** Catch hallucinated DOIs, metadata mismatches, retracted papers, outdated arXiv preprints, and local `.bib` hygiene issues directly inside **VS Code & Cursor** — without leaving your LaTeX workflow or uploading your manuscript.
+## Free vs. Pro
+
+| Feature | Free | Pro ($15 one-time) |
+|---|---|---|
+| Local `.bib` hygiene checks | Unlimited | Unlimited |
+| Online DOI verification (Crossref) | First 30 entries per file | Unlimited |
+| Workspace scan, OpenAlex, retractions, arXiv upgrades, safe fix, report export | — | Included |
 
 ## Why CiteCheck for BibTeX?
 
@@ -19,11 +24,11 @@ AI assistants and copy-pasted citations frequently introduce broken DOIs, wrong 
 
 | Live Diagnostics & Problems Panel | Retraction & arXiv-to-Published Alerts |
 |---|---|
-| ![Diagnostics](docs/images/02-diagnostics.png) | ![Retraction and arXiv](docs/images/03-retraction-arxiv.png) |
+| ![Diagnostics](https://raw.githubusercontent.com/hakuitachi/citecheck-bibtex/main/docs/images/02-diagnostics.png) | ![Retraction and arXiv](https://raw.githubusercontent.com/hakuitachi/citecheck-bibtex/main/docs/images/03-retraction-arxiv.png) |
 
 | Backup-First Safe One-Click Fix & Exportable Report |
 |---|
-| ![Safe Fix and Report](docs/images/04-safe-fix-report.png) |
+| ![Safe Fix and Report](https://raw.githubusercontent.com/hakuitachi/citecheck-bibtex/main/docs/images/04-safe-fix-report.png) |
 
 ## Free vs. Pro
 
@@ -71,6 +76,7 @@ Open the Command Palette (`Ctrl+Shift+P` / `Cmd+Shift+P`):
 - `CiteCheck: Verify All Workspace .bib Files (Pro)`
 - `CiteCheck: Safe Fix .bib (Backup First, Pro)`
 - `CiteCheck: Export Verification Report (Pro)`
+- `CiteCheck: Unlock Pro ($15)` — opens the Creem checkout
 - `CiteCheck: Activate Pro License`
 - `CiteCheck: Check License Status`
 - `CiteCheck: Deactivate Pro License on This Device`

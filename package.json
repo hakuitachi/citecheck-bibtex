@@ -2,7 +2,7 @@
   "name": "citecheck-bibtex",
   "displayName": "CiteCheck for BibTeX",
   "description": "Verify BibTeX references against Crossref & OpenAlex, catch hallucinated DOIs, retractions, and arXiv preprints with safe backup-first fixes.",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "publisher": "draftledger",
   "pricing": "Free",
   "license": "MIT",
@@ -61,6 +61,10 @@
       {
         "command": "citecheck.deactivateLicense",
         "title": "CiteCheck: Deactivate Pro License on This Device"
+      },
+      {
+        "command": "citecheck.unlockPro",
+        "title": "CiteCheck: Unlock Pro ($15)"
       }
     ],
     "configuration": {
@@ -117,5 +121,10 @@
     "esbuild": "^0.24.2",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2"
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/hakuitachi/citecheck-bibtex.git"
+  },
+  "homepage": "https://github.com/hakuitachi/citecheck-bibtex#readme"
 }
