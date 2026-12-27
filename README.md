@@ -2,7 +2,7 @@
 
 **Verify BibTeX references before you submit.** Catch hallucinated DOIs, metadata mismatches, retracted papers, and outdated arXiv preprints inside VS Code & Cursor — without uploading your manuscript.
 
-[**Unlock Pro — $15 one-time**](https://www.creem.io/payment/prod_2HmM85AaBdc7B5iLs4me6K) · [Product page](https://draftledger.store/products/citecheck-bibtex) · [Privacy](https://draftledger.store/privacy/citecheck-bibtex)
+[**Unlock Pro — $15 one-time**](https://www.creem.io/payment/prod_2HmM85AaBdc7B5iLs4me6K?utm_source=github) · [Product page](https://draftledger.store/products/citecheck-bibtex?utm_source=github) · [Privacy](https://draftledger.store/privacy/citecheck-bibtex?utm_source=github)
 
 ![CiteCheck for BibTeX — DOI verification, retraction flags, and backup-first fixes](https://raw.githubusercontent.com/hakuitachi/citecheck-bibtex/main/docs/images/01-cover.png)
 
@@ -43,7 +43,7 @@ AI assistants and copy-pasted citations frequently introduce broken DOIs, wrong 
 | **Backup-first Safe One-Click Fix** (writes timestamped `.citecheck-backup-*` & verifies 0 entries lost) | — | Included |
 | Export verification report (Markdown & JSON) | — | Included |
 
-Pro is a **Bring-Your-Own-License (BYOL)** one-time $15 purchase billed outside the VS Code Marketplace via [Creem checkout](https://www.creem.io/payment/prod_2HmM85AaBdc7B5iLs4me6K). After purchase, run `CiteCheck: Activate Pro License` and paste the license key from your Creem receipt. Free features remain free forever.
+Pro is a **Bring-Your-Own-License (BYOL)** one-time $15 purchase billed outside the VS Code Marketplace via [Creem checkout](https://www.creem.io/payment/prod_2HmM85AaBdc7B5iLs4me6K?utm_source=github). After purchase, run `CiteCheck: Activate Pro License` and paste the license key from your Creem receipt. Free features remain free forever.
 
 ## Install
 
@@ -72,6 +72,7 @@ Or open the Command Palette (`Ctrl+Shift+P` / `Cmd+Shift+P`) → `Extensions: In
 
 Open the Command Palette (`Ctrl+Shift+P` / `Cmd+Shift+P`):
 
+- `CiteCheck: Open Getting Started Walkthrough`
 - `CiteCheck: Verify Current .bib File`
 - `CiteCheck: Verify All Workspace .bib Files (Pro)`
 - `CiteCheck: Safe Fix .bib (Backup First, Pro)`
@@ -87,7 +88,7 @@ Open the Command Palette (`Ctrl+Shift+P` / `Cmd+Shift+P`):
 - Online verification sends only individual citation DOIs, titles, and first-author names to public academic APIs (**Crossref** and **OpenAlex**).
 - Pro license activation/validation sends only your license key and a non-identifying device label (e.g., `VS Code (hostname)`) to **Creem** (`/v1/client/licenses/*`). Your license key is stored in VS Code's encrypted `SecretStorage`.
 - No analytics, telemetry, or tracking beacons.
-- Full privacy policy: [https://draftledger.store/privacy/citecheck-bibtex](https://draftledger.store/privacy/citecheck-bibtex).
+- Full privacy policy: [https://draftledger.store/privacy/citecheck-bibtex?utm_source=github](https://draftledger.store/privacy/citecheck-bibtex?utm_source=github).
 
 ## Note on Verification Accuracy
 
@@ -96,7 +97,7 @@ Automated bibliographic matching relies on publisher metadata in Crossref and Op
 ---
 
 **Related Academic Tools & Resources**
-- Product Page: [Draft & Ledger — CiteCheck for BibTeX](https://draftledger.store/products/citecheck-bibtex)
+- Product Page: [Draft & Ledger — CiteCheck for BibTeX](https://draftledger.store/products/citecheck-bibtex?utm_source=github)
 - Companion Extension: [LaTeX Preflight](https://github.com/hakuitachi/latex-preflight) (double-blind anonymization & venue submission check)
 - Free Web Academic Micro-Tools: [CiteFlow Web Hub](https://citeflow-web-hub.vercel.app)
-- Built by the team behind [AutoResearch](https://autoresearch.me) and [Draft & Ledger](https://draftledger.store).
+- Built by the team behind [AutoResearch](https://autoresearch.me) and [Draft & Ledger](https://draftledger.store/?utm_source=github).

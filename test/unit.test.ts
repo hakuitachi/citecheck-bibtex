@@ -11,6 +11,7 @@ import { verifyEntries, FREE_ONLINE_LIMIT } from "../src/verify/verifier";
 import { applySafeFixToFile, computeSafeBibFix } from "../src/fixer/safeFixer";
 import { buildReport, formatReportMarkdown, formatReportJson } from "../src/report/exporter";
 import { LicenseManager, REVALIDATE_INTERVAL_MS, OFFLINE_GRACE_MS } from "../src/license/licenseManager";
+import { freeLimitPrompt, formatCheckOutput, proFooterLine } from "../src/report/checkSummary";
 
 const FIXTURES_DIR = path.resolve(__dirname, "fixtures");
 
@@ -347,4 +348,88 @@ test("production defaults: publisher draftledger, live Creem product/checkout, l
   assert.ok(extSrc.includes("https://www.creem.io/payment/prod_2HmM85AaBdc7B5iLs4me6K"));
   assert.equal(extSrc.includes("prod_citecheck_bibtex_pro_tbd"), false);
   assert.equal(extSrc.includes("https://draftledger.store/citecheck-pro"), false);
+});
+
+test("Free-tier prompt and check output quantify unchecked entries and end with one Pro line", async () => {
+  const limited = {
+    fileName: "refs.bib",
+    totalEntries: 35,
+    checkedOnlineCount: 30,
+    skippedFreeCount: 5,
+    verified: 28,
+    flagged: 2,
+    hygieneIssues: 1,
+    isPro: false,
+  };
+  const prompt = freeLimitPrompt(limited);
+  assert.ok(prompt.includes("5 more entries unchecked on Free tier"));
+  assert.ok(prompt.includes("Unlock Pro ($15)"));
+
+  const out = formatCheckOutput(limited);
+  const lines = out.trimEnd().split("\n");
+  assert.equal(lines[lines.length - 1], proFooterLine(limited));
+  assert.ok(lines[lines.length - 1].includes("5 more entries unchecked on Free tier"));
+  assert.ok(lines[lines.length - 1].includes("Unlock Pro ($15)"));
+  assert.equal(lines.filter((l) => l.includes("Unlock Pro ($15)")).length, 1);
+
+  const withinFree = { ...limited, totalEntries: 8, checkedOnlineCount: 8, skippedFreeCount: 0 };
+  const footer = proFooterLine(withinFree);
+  assert.ok(footer.includes("Unlock Pro ($15)"));
+  assert.equal(footer.includes("unchecked"), false);
+
+  const pro = { ...limited, skippedFreeCount: 0, checkedOnlineCount: 35, isPro: true };
+  assert.equal(proFooterLine(pro).includes("Unlock Pro"), false);
+
+  const singular = freeLimitPrompt({ ...limited, skippedFreeCount: 1, totalEntries: 31 });
+  assert.ok(singular.includes("1 more entry unchecked on Free tier"));
+});
+
+test("walkthrough manifest: 4 steps, packaged markdown media, real command links, no startup popup", async () => {
+  const root = path.resolve(__dirname, "..");
+  const pkg = JSON.parse(await fs.readFile(path.join(root, "package.json"), "utf8"));
+  assert.equal(pkg.version, "0.1.3");
+  const walks = pkg.contributes.walkthroughs;
+  assert.equal(walks.length, 1);
+  const walk = walks[0];
+  assert.equal(walk.id, "citecheckGettingStarted");
+  assert.ok(walk.title && walk.description);
+  assert.ok(walk.steps.length >= 3 && walk.steps.length <= 4);
+
+  const commandIds = new Set(pkg.contributes.commands.map((c: { command: string }) => c.command));
+  assert.ok(commandIds.has("citecheck.openWalkthrough"));
+  assert.ok(commandIds.has("citecheck.unlockPro"));
+  assert.ok(commandIds.has("citecheck.activateLicense"));
+
+  const builtin = new Set(["workbench.action.files.openFile"]);
+  const linked = new Set<string>();
+  for (const step of walk.steps) {
+    assert.ok(step.id && step.title && step.description);
+    assert.ok(step.media?.markdown, `step ${step.id} needs markdown media`);
+    const mediaPath = path.join(root, step.media.markdown);
+    const body = await fs.readFile(mediaPath, "utf8");
+    assert.ok(body.trim().length > 0);
+    for (const m of String(step.description).matchAll(/\]\(command:([^)?\s]+)/g)) {
+      linked.add(m[1]);
+      assert.ok(commandIds.has(m[1]) || builtin.has(m[1]), `unknown command ${m[1]}`);
+    }
+  }
+  assert.ok(linked.has("citecheck.verifyCurrentFile"));
+  assert.ok(linked.has("citecheck.unlockPro"));
+  assert.ok(linked.has("citecheck.activateLicense"));
+  const unlock = walk.steps.find((s: { id: string }) => s.id === "unlockPro");
+  assert.ok(unlock.description.includes("Unlock Pro ($15)"));
+  assert.ok(unlock.description.includes("Enter License Key"));
+
+  const ignore = await fs.readFile(path.join(root, ".vscodeignore"), "utf8");
+  assert.equal(/^media/m.test(ignore), false);
+  assert.equal(ignore.split(/\r?\n/).some((l) => l.trim() === "media/**" || l.trim() === "**/*.md"), false);
+
+  const extSrc = await fs.readFile(path.join(root, "src", "extension.ts"), "utf8");
+  const activateStart = extSrc.indexOf("export async function activate");
+  const activateBody = extSrc.slice(activateStart);
+  const openCalls = [...activateBody.matchAll(/openWalkthrough/g)];
+  // The only reference is inside the user-invoked command registration.
+  assert.equal(openCalls.length, 2); // command id + workbench command string
+  assert.ok(activateBody.includes('registerCommand("citecheck.openWalkthrough"'));
+  assert.equal(pkg.activationEvents.some((e: string) => e === "*" || e.startsWith("onStartupFinished")), false);
 });

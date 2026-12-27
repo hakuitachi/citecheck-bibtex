@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.3 (2026-12-27)
+
+- Added a four-step Getting Started walkthrough (open a `.bib` file, run the first verification, review Pro capabilities, unlock Pro). It opens only from the Welcome/Walkthrough panel or `CiteCheck: Open Getting Started Walkthrough`, never on startup.
+- Free-tier limit prompt now says how many entries are still unchecked, with `Unlock Pro ($15)`.
+- Check results are written to the CiteCheck output panel and end with one short Pro line.
+
 ## 0.1.2 (2026-12-27)
 
 - Store README now leads with the demo image, a Free vs. Pro ($15 one-time) comparison, and an Unlock Pro checkout link.

@@ -2,7 +2,7 @@
   "name": "citecheck-bibtex",
   "displayName": "CiteCheck for BibTeX",
   "description": "Verify BibTeX references against Crossref & OpenAlex, catch hallucinated DOIs, retractions, and arXiv preprints with safe backup-first fixes.",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "publisher": "draftledger",
   "pricing": "Free",
   "license": "MIT",
@@ -65,6 +65,10 @@
       {
         "command": "citecheck.unlockPro",
         "title": "CiteCheck: Unlock Pro ($15)"
+      },
+      {
+        "command": "citecheck.openWalkthrough",
+        "title": "CiteCheck: Open Getting Started Walkthrough"
       }
     ],
     "configuration": {
@@ -105,7 +109,58 @@
           "group": "navigation"
         }
       ]
-    }
+    },
+    "walkthroughs": [
+      {
+        "id": "citecheckGettingStarted",
+        "title": "Get Started with CiteCheck for BibTeX",
+        "description": "Verify your BibTeX references locally in four short steps. Open this guide any time from the Welcome page or the Command Palette.",
+        "steps": [
+          {
+            "id": "openBib",
+            "title": "Open a .bib file",
+            "description": "Open the BibTeX file you want to check.\n[Open File](command:workbench.action.files.openFile)",
+            "media": {
+              "markdown": "media/walkthrough/01-open-bib.md"
+            },
+            "completionEvents": [
+              "onLanguage:bibtex"
+            ]
+          },
+          {
+            "id": "firstCheck",
+            "title": "Run your first local verification",
+            "description": "Check the open .bib file against Crossref and review the results in the Problems panel.\n[Verify Current .bib File](command:citecheck.verifyCurrentFile)",
+            "media": {
+              "markdown": "media/walkthrough/02-first-check.md"
+            },
+            "completionEvents": [
+              "onCommand:citecheck.verifyCurrentFile"
+            ]
+          },
+          {
+            "id": "proCapabilities",
+            "title": "Review Pro capabilities",
+            "description": "Pro ($15 one-time) adds unlimited entries, batch DOI/Crossref/retraction checks across the workspace, and report export.\n[Try Workspace Scan (Pro)](command:citecheck.verifyWorkspace) · [Try Report Export (Pro)](command:citecheck.exportReport)",
+            "media": {
+              "markdown": "media/walkthrough/03-pro-capabilities.md"
+            }
+          },
+          {
+            "id": "unlockPro",
+            "title": "Unlock Pro ($15)",
+            "description": "Buy Pro once on Creem, then activate the license key from your receipt.\n[Unlock Pro ($15)](command:citecheck.unlockPro) · [Enter License Key](command:citecheck.activateLicense)",
+            "media": {
+              "markdown": "media/walkthrough/04-unlock-pro.md"
+            },
+            "completionEvents": [
+              "onCommand:citecheck.unlockPro",
+              "onCommand:citecheck.activateLicense"
+            ]
+          }
+        ]
+      }
+    ]
   },
   "scripts": {
     "build": "node esbuild.mjs",

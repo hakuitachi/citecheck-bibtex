@@ -12,10 +12,12 @@ import {
   formatReportJson,
   formatReportMarkdown,
 } from "./report/exporter";
+import { formatCheckOutput, freeLimitPrompt } from "./report/checkSummary";
 import { LicenseManager, LicenseConfig } from "./license/licenseManager";
 
 let diagnosticCollection: vscode.DiagnosticCollection;
 let statusBarItem: vscode.StatusBarItem;
+let outputChannel: vscode.OutputChannel;
 let licenseManager: LicenseManager;
 const lastScanByUri = new Map<string, FileScanReport>();
 
@@ -156,6 +158,7 @@ async function scanSingleDocument(
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
   diagnosticCollection = vscode.languages.createDiagnosticCollection("citecheck");
   statusBarItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
+  outputChannel = vscode.window.createOutputChannel("CiteCheck");
   statusBarItem.command = "citecheck.checkLicenseStatus";
 
   licenseManager = new LicenseManager({
@@ -164,7 +167,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     getConfig: () => getExtensionConfig().licenseConfig,
   });
 
-  context.subscriptions.push(diagnosticCollection, statusBarItem);
+  context.subscriptions.push(diagnosticCollection, statusBarItem, outputChannel);
 
   // Check cached/online license status once at startup (24h throttled)
   const startupStatus = await licenseManager.checkStatus(false);
@@ -204,9 +207,23 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 
           await updateStatusBar(lic.isPro, `${verified} ok, ${issues} flagged`);
 
+          const counts = {
+            fileName: path.basename(editor.document.fileName),
+            totalEntries: report.totalEntries,
+            checkedOnlineCount: report.checkedOnlineCount,
+            skippedFreeCount: report.skippedFreeCount,
+            verified,
+            flagged: issues,
+            hygieneIssues: report.hygieneIssues.length,
+            isPro: lic.isPro,
+          };
+          outputChannel.appendLine(formatCheckOutput(counts));
+          outputChannel.appendLine("");
+          outputChannel.show(true);
+
           if (report.skippedFreeCount > 0) {
             const action = await vscode.window.showInformationMessage(
-              `CiteCheck Free checked ${report.checkedOnlineCount}/${report.totalEntries} entries (${verified} verified, ${issues} flagged, ${report.hygieneIssues.length} local hygiene issues). ${report.skippedFreeCount} remaining entries require Pro.`,
+              freeLimitPrompt(counts),
               "Unlock Pro ($15)",
               "Enter License Key"
             );
@@ -256,6 +273,14 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
             totalFlagged += r.verificationResults.filter((x) => x.status !== "verified").length;
           }
           await updateStatusBar(true, `${bibFiles.length} files, ${totalFlagged} flagged`);
+          outputChannel.appendLine(
+            `CiteCheck Pro scanned ${bibFiles.length} file(s) (${totalEntries} entries, ${totalFlagged} flagged). See Problems panel.`
+          );
+          outputChannel.appendLine(
+            "CiteCheck Pro: unlimited entries, workspace scan, retraction checks, safe fix, and report export are active."
+          );
+          outputChannel.appendLine("");
+          outputChannel.show(true);
           vscode.window.showInformationMessage(
             `CiteCheck Pro scanned ${bibFiles.length} file(s) (${totalEntries} entries, ${totalFlagged} flagged). See Problems panel.`
           );
@@ -347,6 +372,17 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 
       await fs.writeFile(saveUri.fsPath, content, "utf8");
       vscode.window.showInformationMessage(`CiteCheck Pro report exported to ${saveUri.fsPath}`);
+    })
+  );
+
+  // Command: open the Getting Started walkthrough only when the user asks. Never opened on activation.
+  context.subscriptions.push(
+    vscode.commands.registerCommand("citecheck.openWalkthrough", async () => {
+      await vscode.commands.executeCommand(
+        "workbench.action.openWalkthrough",
+        "draftledger.citecheck-bibtex#citecheckGettingStarted",
+        false
+      );
     })
   );
 
@@ -451,4 +487,5 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 export function deactivate(): void {
   diagnosticCollection?.dispose();
   statusBarItem?.dispose();
+  outputChannel?.dispose();
 }

@@ -356,7 +356,7 @@ export async function verifyEntries(
         citekey: entry.citekey,
         line: entry.startLine,
         status: "skipped_free_limit",
-        message: `Skipped online check (Free tier checks first ${FREE_ONLINE_LIMIT} entries per file). Upgrade to CiteCheck Pro for unlimited & workspace-wide checks.`,
+        message: `Skipped online check (Free tier checks first ${FREE_ONLINE_LIMIT} entries per file). ${entries.length - limit} more ${entries.length - limit === 1 ? "entry" : "entries"} unchecked on Free tier. Unlock Pro ($15) for unlimited & workspace-wide checks.`,
         evidenceUrls: [],
       });
       continue;
