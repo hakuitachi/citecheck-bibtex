@@ -91,7 +91,7 @@ function refreshLocalHygiene(doc: vscode.TextDocument): void {
 }
 
 async function updateStatusBar(isPro: boolean, summaryText?: string): Promise<void> {
-  const badge = isPro ? "$(verified-filled) CiteCheck Pro" : "$(book) CiteCheck Free";
+  const badge = isPro ? "$(verified-filled) CiteCheck Pro" : "$(book) CiteCheck Free · Unlock Pro ($15)";
   statusBarItem.text = summaryText ? `${badge}: ${summaryText}` : badge;
   statusBarItem.tooltip = isPro
     ? "CiteCheck for BibTeX Pro active — click to check license status"
