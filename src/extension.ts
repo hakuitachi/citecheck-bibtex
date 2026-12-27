@@ -167,6 +167,24 @@ async function scanSingleDocument(
   return fileReport;
 }
 
+
+async function openSiblingTool(
+  extensionId: string,
+  runCommand: string,
+  listingQuery: string
+): Promise<void> {
+  const installed = vscode.extensions.getExtension(extensionId);
+  if (installed) {
+    if (!installed.isActive) {
+      await installed.activate();
+    }
+    await vscode.commands.executeCommand(runCommand);
+    return;
+  }
+  // User-initiated only. Show the listing inside the editor; no popup.
+  await vscode.commands.executeCommand("workbench.extensions.search", listingQuery);
+}
+
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
   diagnosticCollection = vscode.languages.createDiagnosticCollection("citecheck");
   statusBarItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
@@ -411,6 +429,12 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   // Command: Unlock Pro ($15) — direct Creem checkout, only when the user asks
   context.subscriptions.push(
     vscode.commands.registerCommand("citecheck.unlockPro", async () => {
+    vscode.commands.registerCommand("citecheck.openBooktabsStudio", () =>
+      openSiblingTool("draftledger.booktabs-studio", "booktabsStudio.convertToBooktabs", "@id:draftledger.booktabs-studio")
+    ),
+    vscode.commands.registerCommand("citecheck.openLatexPreflight", () =>
+      openSiblingTool("draftledger.latex-preflight", "latexPreflight.checkCurrentFile", "@id:draftledger.latex-preflight")
+    ),
       await openProCheckout();
     })
   );

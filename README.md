@@ -101,3 +101,10 @@ Automated bibliographic matching relies on publisher metadata in Crossref and Op
 - Companion Extension: [LaTeX Preflight](https://github.com/hakuitachi/latex-preflight) (double-blind anonymization & venue submission check)
 - Free Web Academic Micro-Tools: [CiteFlow Web Hub](https://citeflow-web-hub.vercel.app)
 - Built by the team behind [AutoResearch](https://autoresearch.me) and [Draft & Ledger](https://draftledger.store/?utm_source=github).
+
+## Other steps before you submit
+
+CiteCheck for BibTeX covers the reference list. Two companion extensions cover the other submission steps. They are separate installs.
+
+- [Booktabs Studio](https://open-vsx.org/extension/draftledger/booktabs-studio?utm_source=github) turns CSV, Markdown, and JSON experiment logs into publication-grade booktabs tables.
+- [LaTeX Preflight](https://open-vsx.org/extension/draftledger/latex-preflight?utm_source=github) checks the manuscript for broken cross-references, missing figures, and leftover TODOs.

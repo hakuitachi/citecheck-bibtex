@@ -2,7 +2,7 @@
   "name": "citecheck-bibtex",
   "displayName": "CiteCheck — BibTeX Citation, DOI & Retraction Verifier",
   "description": "Verify BibTeX bibliography citations and DOIs against Crossref & OpenAlex: catch hallucinated references, retractions, and arXiv preprints with backup-first safe fixes.",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "publisher": "draftledger",
   "pricing": "Free",
   "license": "MIT",
@@ -73,6 +73,14 @@
       {
         "command": "citecheck.openWalkthrough",
         "title": "CiteCheck: Open Getting Started Walkthrough"
+      },
+      {
+        "command": "citecheck.openBooktabsStudio",
+        "title": "CiteCheck: Open Booktabs Studio"
+      },
+      {
+        "command": "citecheck.openLatexPreflight",
+        "title": "CiteCheck: Open LaTeX Preflight"
       }
     ],
     "configuration": {
@@ -153,7 +161,7 @@
           {
             "id": "unlockPro",
             "title": "Unlock Pro ($15)",
-            "description": "Buy Pro once on Creem, then activate the license key from your receipt.\n[Unlock Pro ($15)](command:citecheck.unlockPro)\n[Enter License Key](command:citecheck.activateLicense)",
+            "description": "Buy Pro once on Creem, then activate the license key from your receipt.\n[Unlock Pro ($15)](command:citecheck.unlockPro)\n[Enter License Key](command:citecheck.activateLicense)\n\nOther steps before you submit:\nBooktabs Studio turns experiment logs into publication tables.\n[Booktabs Studio](command:citecheck.openBooktabsStudio)\nLaTeX Preflight checks the manuscript for broken references, missing figures, and leftover TODOs.\n[LaTeX Preflight](command:citecheck.openLatexPreflight)",
             "media": {
               "markdown": "media/walkthrough/04-unlock-pro.md"
             },
