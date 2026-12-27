@@ -1,8 +1,8 @@
 {
   "name": "citecheck-bibtex",
   "displayName": "CiteCheck — BibTeX Citation, DOI & Retraction Verifier",
-  "description": "Verify BibTeX bibliography citations and DOIs against Crossref & OpenAlex: catch hallucinated references, retractions, and arXiv preprints with backup-first safe fixes.",
-  "version": "0.1.8",
+  "description": "BibTeX citation checker for .bib files: verify references and DOIs against Crossref, OpenAlex, and arXiv, and flag DOI mismatches, fabricated citations, and retractions.",
+  "version": "0.1.9",
   "publisher": "draftledger",
   "pricing": "Free",
   "license": "MIT",
@@ -29,7 +29,12 @@
     "verifier",
     "checker",
     "academic",
-    "research"
+    "research",
+    "bib",
+    "bibtex checker",
+    "citation checker",
+    "fabricated citations",
+    "hallucinated references"
   ],
   "activationEvents": [
     "onLanguage:bibtex",

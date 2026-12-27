@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.9 (2026-12-27)
+
+- Store description and keywords now name BibTeX citation checking, .bib files, and fabricated citations more directly. Extension ID is unchanged.
+
 ## 0.1.8 (2026-12-27)
 
 - Free tier: entries whose metadata matched are now labeled "metadata matched" instead of "verified", and the output, notification, and status bar state that retractions were not checked on the Free tier. Retraction detection remains a Pro feature.
