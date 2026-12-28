@@ -47,26 +47,20 @@ Pro is a **Bring-Your-Own-License (BYOL)** one-time $15 purchase billed outside 
 
 ## Install
 
-### Option 1: Open VSX (Cursor, Windsurf, VSCodium)
+### From Open VSX (Cursor, VSCodium, Windsurf, and other editors that use Open VSX)
 
-CiteCheck for BibTeX is live on [Open VSX](https://open-vsx.org/extension/draftledger/citecheck-bibtex):
+CiteCheck for BibTeX is published on [Open VSX](https://open-vsx.org/extension/draftledger/citecheck-bibtex):
 
-- **Cursor / Windsurf / VSCodium**: Open Extensions (`Ctrl+Shift+X` / `Cmd+Shift+X`), search **`CiteCheck for BibTeX`** (or `draftledger.citecheck-bibtex`), and click **Install**.
-- Or install from the [Open VSX listing](https://open-vsx.org/extension/draftledger/citecheck-bibtex).
+1. Open the Extensions view (`Ctrl+Shift+X` / `Cmd+Shift+X`).
+2. Search for **CiteCheck for BibTeX** or `draftledger.citecheck-bibtex`, and click **Install**.
 
-### Option 2: `.vsix` Direct Download (VS Code & Cursor)
+### From a .vsix file (VS Code)
 
-Download `citecheck-bibtex-0.1.0.vsix` from the [GitHub Releases](https://github.com/hakuitachi/citecheck-bibtex/releases/tag/v0.1.0) page, then install via CLI:
+VS Code installs extensions from the Microsoft Marketplace, where CiteCheck for BibTeX is not listed. Install the current `.vsix` from Open VSX instead:
 
-```bash
-# VS Code
-code --install-extension citecheck-bibtex-0.1.0.vsix
-
-# Cursor
-cursor --install-extension citecheck-bibtex-0.1.0.vsix
-```
-
-Or open the Command Palette (`Ctrl+Shift+P` / `Cmd+Shift+P`) → `Extensions: Install from VSIX...` and select the downloaded file.
+1. Open the [Open VSX listing](https://open-vsx.org/extension/draftledger/citecheck-bibtex) and download the `.vsix` file of the latest version.
+2. In VS Code, open the Command Palette (`Ctrl+Shift+P` / `Cmd+Shift+P`), run `Extensions: Install from VSIX...`, and select the downloaded file.
+3. Or run `code --install-extension <downloaded-file>.vsix` in a terminal.
 
 ## Commands
 
