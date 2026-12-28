@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.10 (2026-12-28)
+
+- README links the tutorial published on 2026-12-28: how to check a BibTeX file for retracted papers.
+- README installation instructions no longer point to the old 0.1.0 VSIX on GitHub Releases. They lead with Open VSX for Cursor, VSCodium, and Windsurf, and explain installing the current VSIX from Open VSX in VS Code.
+
 ## 0.1.9 (2026-12-27)
 
 - Store description and keywords now name BibTeX citation checking, .bib files, and fabricated citations more directly. Extension ID is unchanged.

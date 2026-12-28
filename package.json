@@ -2,7 +2,7 @@
   "name": "citecheck-bibtex",
   "displayName": "CiteCheck — BibTeX Citation, DOI & Retraction Verifier",
   "description": "BibTeX citation checker for .bib files: verify references and DOIs against Crossref, OpenAlex, and arXiv, and flag DOI mismatches, fabricated citations, and retractions.",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "publisher": "draftledger",
   "pricing": "Free",
   "license": "MIT",
