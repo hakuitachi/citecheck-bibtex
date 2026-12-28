@@ -1,5 +1,7 @@
 # CiteCheck for BibTeX
 
+**Language / 语言**: English | [简体中文](./README.zh-CN.md)
+
 **Verify BibTeX references before you submit.** Catch hallucinated DOIs, metadata mismatches, retracted papers, and outdated arXiv preprints inside VS Code & Cursor — without uploading your manuscript.
 
 [**Unlock Pro — $15 one-time**](https://www.creem.io/payment/prod_2HmM85AaBdc7B5iLs4me6K?utm_source=github) · [Product page](https://draftledger.store/products/citecheck-bibtex?utm_source=github) · [Privacy](https://draftledger.store/privacy/citecheck-bibtex?utm_source=github)
