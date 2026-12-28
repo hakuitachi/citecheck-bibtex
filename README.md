@@ -102,6 +102,10 @@ Automated bibliographic matching relies on publisher metadata in Crossref and Op
 - Free Web Academic Micro-Tools: [CiteFlow Web Hub](https://citeflow-web-hub.vercel.app)
 - Built by the team behind [AutoResearch](https://autoresearch.me) and [Draft & Ledger](https://draftledger.store/?utm_source=github).
 
+## Tutorial
+
+How to check a BibTeX file for retracted papers before you submit, with a synthetic example and what the free tier does and does not report: [CiteCheck tutorial](https://gist.github.com/hakuitachi/b0bf54083db74b1cf77f1b96fb97d0e3).
+
 ## Other steps before you submit
 
 CiteCheck for BibTeX covers the reference list. Two companion extensions cover the other submission steps. They are separate installs.
