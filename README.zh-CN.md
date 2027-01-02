@@ -4,11 +4,11 @@
 
 **投稿前检查 BibTeX 参考文献。** 在 VS Code 与 Cursor 中直接发现虚构 DOI、元数据不匹配、已撤稿论文以及已正式发表的 arXiv 预印本——无需上传论文正文。
 
-> **界面语言说明**：当前已发布的 **0.1.10** 版本插件界面（命令名称、诊断提示、输出面板与新手引导）目前仅支持**英文**。本文档提供完整的简体中文安装、检查示例与 Pro 激活说明。
+> **界面语言说明**：从 **0.1.11** 版本起，插件界面（命令面板、诊断提示、输出汇总、新手引导与 Pro 激活提示）已原生支持**简体中文与英文**，自动跟随编辑器显示语言（`zh-cn` / `zh-Hans` 显示简体中文，其余默认英文）。
 
 [**解锁 Pro — $15 一次性买断**](https://www.creem.io/payment/prod_2HmM85AaBdc7B5iLs4me6K?utm_source=github) · [产品页](https://draftledger.store/products/citecheck-bibtex?utm_source=github) · [隐私说明](https://draftledger.store/privacy/citecheck-bibtex?utm_source=github)
 
-![CiteCheck for BibTeX — DOI 核验、撤稿提醒与先备份再修复](https://raw.githubusercontent.com/hakuitachi/citecheck-bibtex/main/docs/images/01-cover.png)
+![CiteCheck for BibTeX — DOI 核验、撤稿提醒与先备份再修复](https://raw.githubusercontent.com/hakuitachi/citecheck-bibtex/main/docs/images/00-hero-real-run.png)
 
 ## 免费版与 Pro 的区别
 
@@ -117,7 +117,7 @@ Pro 采用 **BYOL（自带许可证密钥）** 模式，价格为 **$15 一次�
    - `CiteCheck: Check License Status`（查看当前许可证状态）
    - `CiteCheck: Deactivate Pro License on This Device`（在当前设备解绑）
 
-## 常用命令（当前 0.1.10 为英文命令名）
+## 常用命令（跟随编辑器语言显示中文或英文）
 
 打开命令面板（`Ctrl+Shift+P` / `Cmd+Shift+P`）：
 

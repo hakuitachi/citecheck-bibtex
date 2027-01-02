@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.11 (2027-01-02)
+
+- Added Simplified Chinese (`zh-cn`) UI localization following editor language (commands, diagnostics, check summary, walkthrough, report export, and Creem Pro license activation prompts), while keeping English as the default.
+- Refreshed store README above-the-fold layout, removed the duplicate Free vs. Pro table, and added a live VSCodium run screenshot on a synthetic `.bib` file.
+- Fixed relative import paths in `test/unit.test.ts` so `npm run typecheck` passes cleanly alongside 16/16 unit and i18n tests.
+
 ## 0.1.10 (2026-12-28)
 
 - README links the tutorial published on 2026-12-28: how to check a BibTeX file for retracted papers.

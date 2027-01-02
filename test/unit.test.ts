@@ -389,7 +389,7 @@ test("Free-tier prompt and check output quantify unchecked entries and end with 
 test("walkthrough manifest: 4 steps, packaged markdown media, real command links, no startup popup", async () => {
   const root = path.resolve(__dirname, "..");
   const pkg = JSON.parse(await fs.readFile(path.join(root, "package.json"), "utf8"));
-  assert.equal(pkg.version, "0.1.10");
+  assert.equal(pkg.version, "0.1.11");
   // package.json display strings are %key% placeholders resolved from package.nls.json.
   const nls = JSON.parse(await fs.readFile(path.join(root, "package.nls.json"), "utf8"));
   const resolveNls = (value: unknown): string =>
