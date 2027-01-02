@@ -1,5 +1,6 @@
 import { HygieneIssue } from "../bibtex/hygiene";
 import { VerificationResult } from "../verify/verifier";
+import { Locale, isZhCn } from "../i18n";
 
 export interface FileScanReport {
   filePath: string;
@@ -80,7 +81,10 @@ export function buildReport(files: FileScanReport[], tier: "free" | "pro"): Full
   };
 }
 
-export function formatReportMarkdown(report: FullVerificationReport): string {
+export function formatReportMarkdown(report: FullVerificationReport, locale?: Locale): string {
+  if (isZhCn(locale)) {
+    return formatReportMarkdownZhCn(report);
+  }
   const s = report.summary;
   const lines: string[] = [
     "# CiteCheck for BibTeX — Verification Report",
@@ -138,6 +142,71 @@ export function formatReportMarkdown(report: FullVerificationReport): string {
   lines.push(
     "---",
     "_Note: Automated bibliographic checks can occasionally produce false positives or misses due to publisher metadata gaps. Always confirm flagged citations via the evidence links before submission._",
+    ""
+  );
+
+  return lines.join("\n");
+}
+
+/** Simplified Chinese variant of the Markdown report; the JSON report stays locale-independent. */
+function formatReportMarkdownZhCn(report: FullVerificationReport): string {
+  const s = report.summary;
+  const lines: string[] = [
+    "# CiteCheck for BibTeX 验证报告",
+    "",
+    `- **生成时间**: ${report.generatedAt}`,
+    `- **版本**: ${report.tier.toUpperCase()}`,
+    `- **扫描文件数**: ${s.totalFiles}（共 ${s.totalEntries} 个条目）`,
+    "",
+    "## 汇总",
+    "",
+    "| 指标 | 数量 |",
+    "|---|---:|",
+    `| 已验证 | ${s.verified} |`,
+    `| 已撤稿 | ${s.retracted} |`,
+    `| 疑似虚构文献 / DOI 缺失 | ${s.suspectedHallucination} |`,
+    `| 元数据不匹配 | ${s.mismatch} |`,
+    `| arXiv 预印本可升级为正式发表版本 | ${s.arxivUpgradable} |`,
+    `| 网络/API 未能验证 | ${s.unverifiedNetwork} |`,
+    `| 已跳过（免费版 30 条上限） | ${s.skippedFreeLimit} |`,
+    `| 本地规范性问题 | ${s.localHygieneIssues} |`,
+    "",
+  ];
+
+  for (const f of report.files) {
+    lines.push("## 文件：`" + f.filePath + "`", "");
+    const flagged = f.verificationResults.filter((r) => r.status !== "verified");
+    if (flagged.length === 0 && f.hygieneIssues.length === 0) {
+      lines.push("所有已检查的参考文献均未发现问题。", "");
+      continue;
+    }
+
+    if (flagged.length > 0) {
+      lines.push("### 在线验证发现", "");
+      lines.push("| 引用键 | 行号 | 状态 | 详情 | 证据 |");
+      lines.push("|---|---:|---|---|---|");
+      for (const r of flagged) {
+        const ev = r.evidenceUrls.length > 0 ? r.evidenceUrls.map((u) => `[链接](${u})`).join(", ") : "—";
+        const msg = r.message.replace(/\|/g, "\\|");
+        lines.push("| `" + r.citekey + "` | " + r.line + " | " + r.status + " | " + msg + " | " + ev + " |");
+      }
+      lines.push("");
+    }
+
+    if (f.hygieneIssues.length > 0) {
+      lines.push("### 本地规范性问题", "");
+      lines.push("| 行号 | 严重程度 | 代码 | 消息 |");
+      lines.push("|---:|---|---|---|");
+      for (const h of f.hygieneIssues) {
+        lines.push("| " + h.line + " | " + h.severity + " | `" + h.code + "` | " + h.message.replace(/\|/g, "\\|") + " |");
+      }
+      lines.push("");
+    }
+  }
+
+  lines.push(
+    "---",
+    "_注意：由于出版商元数据可能存在缺口，自动化文献检查偶尔会产生误报或漏报。提交前请务必通过证据链接复核被标记的参考文献。_",
     ""
   );
 

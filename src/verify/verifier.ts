@@ -9,6 +9,8 @@ import {
   authorOverlap,
   parseYear,
 } from "./similarity";
+import { Locale, isZhCn, pick } from "../i18n";
+import { freeRetractionNote } from "../report/checkSummary";
 
 export const FREE_ONLINE_LIMIT = 30;
 
@@ -45,6 +47,7 @@ export interface VerifyOptions {
   fetchFn?: typeof fetch;
   delayMs?: number;
   onProgress?: (completed: number, total: number, citekey: string) => void;
+  locale?: Locale;
 }
 
 function pickBestCandidate(
@@ -74,7 +77,12 @@ function pickBestCandidate(
   return best ? { work: best.work, titleScore: best.titleScore, authorScore: best.authorScore } : undefined;
 }
 
-function buildSuggestedFixes(entry: BibEntry, work: RemoteWork, forArxivUpgrade: boolean): SuggestedFieldFix[] {
+function buildSuggestedFixes(
+  entry: BibEntry,
+  work: RemoteWork,
+  forArxivUpgrade: boolean,
+  locale?: Locale
+): SuggestedFieldFix[] {
   const fixes: SuggestedFieldFix[] = [];
   const localDoi = normalizeDoi(entry.fields.doi?.value);
   const localYear = parseYear(entry.fields.year?.value);
@@ -83,9 +91,15 @@ function buildSuggestedFixes(entry: BibEntry, work: RemoteWork, forArxivUpgrade:
     fixes.push({
       field: "doi",
       newValue: work.doi,
-      reason: forArxivUpgrade
-        ? `Upgrade arXiv DOI to published DOI (${work.doi})`
-        : `Add verified DOI (${work.doi})`,
+      reason: pick(
+        locale,
+        forArxivUpgrade
+          ? `Upgrade arXiv DOI to published DOI (${work.doi})`
+          : `Add verified DOI (${work.doi})`,
+        forArxivUpgrade
+          ? `将 arXiv DOI 升级为正式发表的 DOI（${work.doi}）`
+          : `添加已匹配的 DOI（${work.doi}）`
+      ),
     });
   }
   if (forArxivUpgrade && work.venue) {
@@ -93,14 +107,22 @@ function buildSuggestedFixes(entry: BibEntry, work: RemoteWork, forArxivUpgrade:
     fixes.push({
       field: venueField,
       newValue: work.venue,
-      reason: `Update preprint venue to published venue "${work.venue}"`,
+      reason: pick(
+        locale,
+        `Update preprint venue to published venue "${work.venue}"`,
+        `将预印本出处更新为正式发表出处 “${work.venue}”`
+      ),
     });
   }
   if (work.year && localYear && Math.abs(work.year - localYear) >= 1 && (forArxivUpgrade || Math.abs(work.year - localYear) >= 2)) {
     fixes.push({
       field: "year",
       newValue: String(work.year),
-      reason: `Update year from ${localYear} to ${work.year} (per ${work.source})`,
+      reason: pick(
+        locale,
+        `Update year from ${localYear} to ${work.year} (per ${work.source})`,
+        `将年份从 ${localYear} 更新为 ${work.year}（依据 ${work.source}）`
+      ),
     });
   }
   return fixes;
@@ -123,6 +145,7 @@ export async function verifyEntry(
     url: entry.fields.url?.value,
     archiveprefix: entry.fields.archiveprefix?.value,
   });
+  const loc = opts.locale;
 
   const apiOpts = {
     contactEmail: opts.contactEmail,
@@ -147,12 +170,19 @@ export async function verifyEntry(
       // Check retraction (Pro feature; also warn if Crossref explicitly flags it in Pro)
       const retracted = opts.isPro && Boolean(cr.work?.isRetracted || oaWork?.isRetracted);
       if (retracted) {
-        const notice = cr.work?.retractionNotice || oaWork?.retractionNotice || "Retracted work";
+        const notice =
+          cr.work?.retractionNotice ||
+          oaWork?.retractionNotice ||
+          pick(loc, "Retracted work", "已撤稿的文献");
         return {
           citekey: entry.citekey,
           line: entry.startLine,
           status: "retracted",
-          message: `RETRACTED PAPER: ${notice}. Verify before citing.`,
+          message: pick(
+            loc,
+            `RETRACTED PAPER: ${notice}. Verify before citing.`,
+            `已撤稿论文：${notice}。引用前请核实。`
+          ),
           matchedWork: primary,
           evidenceUrls,
           titleScore: titleSimilarity(localTitle, primary.title),
@@ -168,7 +198,11 @@ export async function verifyEntry(
           citekey: entry.citekey,
           line: entry.startLine,
           status: "mismatch",
-          message: `DOI ${normDoi} resolves to a different paper: "${primary.title || "unknown"}" (${primary.year ?? "?"}) [title match ${Math.round(tScore * 100)}%].`,
+          message: pick(
+            loc,
+            `DOI ${normDoi} resolves to a different paper: "${primary.title || "unknown"}" (${primary.year ?? "?"}) [title match ${Math.round(tScore * 100)}%].`,
+            `DOI ${normDoi} 指向另一篇论文：“${primary.title || "未知"}”（${primary.year ?? "?"}）[标题匹配度 ${Math.round(tScore * 100)}%]。`
+          ),
           matchedWork: primary,
           evidenceUrls,
           titleScore: tScore,
@@ -181,12 +215,16 @@ export async function verifyEntry(
           citekey: entry.citekey,
           line: entry.startLine,
           status: "mismatch",
-          message: `DOI ${normDoi} verified, but year mismatches (local: ${localYear}, ${primary.source}: ${primary.year}).`,
+          message: pick(
+            loc,
+            `DOI ${normDoi} verified, but year mismatches (local: ${localYear}, ${primary.source}: ${primary.year}).`,
+            `DOI ${normDoi} 已验证，但年份不匹配（本地：${localYear}，${primary.source}：${primary.year}）。`
+          ),
           matchedWork: primary,
           evidenceUrls,
           titleScore: tScore,
           authorScore: aScore,
-          suggestedFixes: buildSuggestedFixes(entry, primary, false),
+          suggestedFixes: buildSuggestedFixes(entry, primary, false, loc),
         };
       }
 
@@ -194,7 +232,11 @@ export async function verifyEntry(
         citekey: entry.citekey,
         line: entry.startLine,
         status: "verified",
-        message: `Verified via ${primary.source}${oaWork && cr.work ? " + OpenAlex" : ""}: "${primary.title || normDoi}" (${primary.year ?? "?"}).`,
+        message: pick(
+          loc,
+          `Verified via ${primary.source}${oaWork && cr.work ? " + OpenAlex" : ""}: "${primary.title || normDoi}" (${primary.year ?? "?"}).`,
+          `已通过 ${primary.source}${oaWork && cr.work ? " 与 OpenAlex" : ""} 验证：“${primary.title || normDoi}”（${primary.year ?? "?"}）。`
+        ),
         matchedWork: primary,
         evidenceUrls,
         titleScore: tScore,
@@ -208,7 +250,11 @@ export async function verifyEntry(
         citekey: entry.citekey,
         line: entry.startLine,
         status: "suspected_hallucination",
-        message: `DOI "${normDoi}" was NOT found in Crossref${opts.isPro ? " or OpenAlex" : ""}. Possible hallucinated or broken DOI.`,
+        message: pick(
+          loc,
+          `DOI "${normDoi}" was NOT found in Crossref${opts.isPro ? " or OpenAlex" : ""}. Possible hallucinated or broken DOI.`,
+          `在 Crossref${opts.isPro ? " 或 OpenAlex" : ""} 中未找到 DOI “${normDoi}”。可能是虚构或失效的 DOI。`
+        ),
         evidenceUrls: [`https://doi.org/${normDoi}`],
       };
     }
@@ -217,7 +263,11 @@ export async function verifyEntry(
       citekey: entry.citekey,
       line: entry.startLine,
       status: "unverified_network",
-      message: `Could not verify DOI "${normDoi}" due to API/network error (${cr.error || cr.status}).`,
+      message: pick(
+        loc,
+        `Could not verify DOI "${normDoi}" due to API/network error (${cr.error || cr.status}).`,
+        `由于 API/网络错误，无法验证 DOI “${normDoi}”（${cr.error || cr.status}）。`
+      ),
       evidenceUrls,
     };
   }
@@ -243,12 +293,16 @@ export async function verifyEntry(
           citekey: entry.citekey,
           line: entry.startLine,
           status: "arxiv_published_available",
-          message: `arXiv:${arxivId} has a published version: "${publishedBest.work.venue || "Published venue"}" (${publishedBest.work.year ?? "?"}, DOI: ${publishedBest.work.doi}).`,
+          message: pick(
+            loc,
+            `arXiv:${arxivId} has a published version: "${publishedBest.work.venue || "Published venue"}" (${publishedBest.work.year ?? "?"}, DOI: ${publishedBest.work.doi}).`,
+            `arXiv:${arxivId} 已有正式发表版本：“${publishedBest.work.venue || "正式出版的期刊/会议"}”（${publishedBest.work.year ?? "?"}，DOI: ${publishedBest.work.doi}）。`
+          ),
           matchedWork: publishedBest.work,
           evidenceUrls,
           titleScore: publishedBest.titleScore,
           authorScore: publishedBest.authorScore,
-          suggestedFixes: buildSuggestedFixes(entry, publishedBest.work, true),
+          suggestedFixes: buildSuggestedFixes(entry, publishedBest.work, true, loc),
         };
       }
     }
@@ -262,7 +316,11 @@ export async function verifyEntry(
           citekey: entry.citekey,
           line: entry.startLine,
           status: "verified",
-          message: `Verified via arXiv (${arxivId}, title ${Math.round(tScore * 100)}%): "${ax.work.title}" (${ax.work.year ?? "?"}).`,
+          message: pick(
+            loc,
+            `Verified via arXiv (${arxivId}, title ${Math.round(tScore * 100)}%): "${ax.work.title}" (${ax.work.year ?? "?"}).`,
+            `已通过 arXiv 验证（${arxivId}，标题匹配度 ${Math.round(tScore * 100)}%）：“${ax.work.title}”（${ax.work.year ?? "?"}）。`
+          ),
           matchedWork: ax.work,
           evidenceUrls,
           titleScore: tScore,
@@ -273,7 +331,11 @@ export async function verifyEntry(
         citekey: entry.citekey,
         line: entry.startLine,
         status: "mismatch",
-        message: `arXiv:${arxivId} resolves to a different paper: "${ax.work.title || "unknown"}" (${ax.work.year ?? "?"}) [title ${Math.round(tScore * 100)}%, author ${Math.round(aScore * 100)}%].`,
+        message: pick(
+          loc,
+          `arXiv:${arxivId} resolves to a different paper: "${ax.work.title || "unknown"}" (${ax.work.year ?? "?"}) [title ${Math.round(tScore * 100)}%, author ${Math.round(aScore * 100)}%].`,
+          `arXiv:${arxivId} 指向另一篇论文：“${ax.work.title || "未知"}”（${ax.work.year ?? "?"}）[标题匹配度 ${Math.round(tScore * 100)}%，作者匹配度 ${Math.round(aScore * 100)}%]。`
+        ),
         matchedWork: ax.work,
         evidenceUrls,
         titleScore: tScore,
@@ -288,7 +350,11 @@ export async function verifyEntry(
       citekey: entry.citekey,
       line: entry.startLine,
       status: "suspected_hallucination",
-      message: `Malformed DOI field "${rawDoi}". Does not match valid DOI syntax (10.xxxx/...).`,
+      message: pick(
+        loc,
+        `Malformed DOI field "${rawDoi}". Does not match valid DOI syntax (10.xxxx/...).`,
+        `DOI 字段格式有误：“${rawDoi}”。不符合有效的 DOI 语法（10.xxxx/...）。`
+      ),
       evidenceUrls,
     };
   }
@@ -298,7 +364,11 @@ export async function verifyEntry(
       citekey: entry.citekey,
       line: entry.startLine,
       status: "mismatch",
-      message: "Entry has neither a valid DOI nor a title; cannot verify online.",
+      message: pick(
+        loc,
+        "Entry has neither a valid DOI nor a title; cannot verify online.",
+        "该条目既没有有效 DOI 也没有标题，无法在线验证。"
+      ),
       evidenceUrls,
     };
   }
@@ -315,7 +385,11 @@ export async function verifyEntry(
       citekey: entry.citekey,
       line: entry.startLine,
       status: "unverified_network",
-      message: `Could not query Crossref for "${entry.citekey}" (${crSearch.error || crSearch.status}).`,
+      message: pick(
+        loc,
+        `Could not query Crossref for "${entry.citekey}" (${crSearch.error || crSearch.status}).`,
+        `无法为 “${entry.citekey}” 查询 Crossref（${crSearch.error || crSearch.status}）。`
+      ),
       evidenceUrls,
     };
   }
@@ -326,7 +400,11 @@ export async function verifyEntry(
       citekey: entry.citekey,
       line: entry.startLine,
       status: "suspected_hallucination",
-      message: `No matching publication found in Crossref${opts.isPro ? " or OpenAlex" : ""} for title "${localTitle}". Suspected hallucinated or unindexed reference.`,
+      message: pick(
+        loc,
+        `No matching publication found in Crossref${opts.isPro ? " or OpenAlex" : ""} for title "${localTitle}". Suspected hallucinated or unindexed reference.`,
+        `在 Crossref${opts.isPro ? " 或 OpenAlex" : ""} 中未找到与标题 “${localTitle}” 匹配的文献。疑似虚构或未被收录的参考文献。`
+      ),
       evidenceUrls,
       titleScore: best?.titleScore ?? 0,
     };
@@ -335,11 +413,16 @@ export async function verifyEntry(
   if (best.work.url) evidenceUrls.push(best.work.url);
 
   if (opts.isPro && best.work.isRetracted) {
+    const fallbackNotice = pick(loc, "Flagged retracted", "已被标记为撤稿");
     return {
       citekey: entry.citekey,
       line: entry.startLine,
       status: "retracted",
-      message: `RETRACTED PAPER: ${best.work.retractionNotice || "Flagged retracted"}.`,
+      message: pick(
+        loc,
+        `RETRACTED PAPER: ${best.work.retractionNotice || fallbackNotice}.`,
+        `已撤稿论文：${best.work.retractionNotice || fallbackNotice}。`
+      ),
       matchedWork: best.work,
       evidenceUrls,
       titleScore: best.titleScore,
@@ -353,7 +436,11 @@ export async function verifyEntry(
       citekey: entry.citekey,
       line: entry.startLine,
       status: "mismatch",
-      message: `Title matches "${best.work.title}" (${best.work.year ?? "?"}), but author last names do not overlap.`,
+      message: pick(
+        loc,
+        `Title matches "${best.work.title}" (${best.work.year ?? "?"}), but author last names do not overlap.`,
+        `标题与 “${best.work.title}”（${best.work.year ?? "?"}）匹配，但作者姓氏没有重合。`
+      ),
       matchedWork: best.work,
       evidenceUrls,
       titleScore: best.titleScore,
@@ -365,12 +452,16 @@ export async function verifyEntry(
     citekey: entry.citekey,
     line: entry.startLine,
     status: "verified",
-    message: `Matched via ${best.work.source} (title ${Math.round(best.titleScore * 100)}%): "${best.work.title}" (${best.work.year ?? "?"})${best.work.doi ? ` [DOI: ${best.work.doi}]` : ""}.`,
+    message: pick(
+      loc,
+      `Matched via ${best.work.source} (title ${Math.round(best.titleScore * 100)}%): "${best.work.title}" (${best.work.year ?? "?"})${best.work.doi ? ` [DOI: ${best.work.doi}]` : ""}.`,
+      `已通过 ${best.work.source} 匹配（标题匹配度 ${Math.round(best.titleScore * 100)}%）：“${best.work.title}”（${best.work.year ?? "?"}）${best.work.doi ? ` [DOI: ${best.work.doi}]` : ""}。`
+    ),
     matchedWork: best.work,
     evidenceUrls,
     titleScore: best.titleScore,
     authorScore: best.authorScore,
-    suggestedFixes: buildSuggestedFixes(entry, best.work, false),
+    suggestedFixes: buildSuggestedFixes(entry, best.work, false, loc),
   };
 }
 
@@ -385,6 +476,7 @@ export async function verifyEntries(
   const results: VerificationResult[] = [];
   const limit = opts.isPro ? entries.length : Math.min(entries.length, FREE_ONLINE_LIMIT);
   const delayMs = opts.delayMs ?? 150;
+  const loc = opts.locale;
 
   for (let idx = 0; idx < entries.length; idx++) {
     const entry = entries[idx];
@@ -393,7 +485,11 @@ export async function verifyEntries(
         citekey: entry.citekey,
         line: entry.startLine,
         status: "skipped_free_limit",
-        message: `Skipped online check (Free tier checks first ${FREE_ONLINE_LIMIT} entries per file). ${entries.length - limit} more ${entries.length - limit === 1 ? "entry" : "entries"} unchecked on Free tier. Unlock Pro ($15) for unlimited & workspace-wide checks.`,
+        message: pick(
+          loc,
+          `Skipped online check (Free tier checks first ${FREE_ONLINE_LIMIT} entries per file). ${entries.length - limit} more ${entries.length - limit === 1 ? "entry" : "entries"} unchecked on Free tier. Unlock Pro ($15) for unlimited & workspace-wide checks.`,
+          `已跳过在线检查（免费版每文件仅检查前 ${FREE_ONLINE_LIMIT} 条）。还有 ${entries.length - limit} 个条目未检查（免费版限制）。解锁 Pro（$15）以获得无限次数与全工作区检查。`
+        ),
         evidenceUrls: [],
       });
       continue;
@@ -401,9 +497,20 @@ export async function verifyEntries(
 
     const res = await verifyEntry(entry, opts);
     if (!opts.isPro && res.status === "verified") {
-      res.message =
-        (/^Verified\b/.test(res.message) ? res.message.replace(/^Verified\b/, "Metadata matched") : "Metadata matched. " + res.message) +
-        " Retractions were not checked on the Free tier.";
+      // Free tier accuracy rule: metadata matched only, and never claim retraction checks.
+      if (isZhCn(loc)) {
+        const base = /^已通过/.test(res.message)
+          ? res.message.replace(/^已通过\s*(.+?)\s*(?:验证|匹配)/, "元数据已匹配（$1）")
+          : `元数据已匹配。${res.message}`;
+        res.message = `${base} ${freeRetractionNote("zh-cn")}`;
+      } else {
+        res.message =
+          (/^Verified\b/.test(res.message)
+            ? res.message.replace(/^Verified\b/, "Metadata matched")
+            : "Metadata matched. " + res.message) +
+          " " +
+          freeRetractionNote(loc);
+      }
     }
     results.push(res);
     opts.onProgress?.(idx + 1, limit, entry.citekey);

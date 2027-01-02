@@ -1,5 +1,6 @@
 import { BibEntry, ParseResult } from "./parser";
 import { normalizeDoi, stripLatex, titleSimilarity, parseYear } from "../verify/similarity";
+import { Locale, isZhCn } from "../i18n";
 
 export type HygieneSeverity = "error" | "warning" | "info";
 
@@ -38,8 +39,9 @@ const REQUIRED_FIELDS: Record<string, string[][]> = {
 
 const PLACEHOLDER_RE = /\b(todo|tbd|fixme|xxxx|placeholder|coming\s+soon)\b|\?\?\?/i;
 
-export function runLocalHygiene(parsed: ParseResult): HygieneIssue[] {
+export function runLocalHygiene(parsed: ParseResult, locale?: Locale): HygieneIssue[] {
   const issues: HygieneIssue[] = [];
+  const zh = isZhCn(locale);
 
   for (const syn of parsed.syntaxIssues) {
     issues.push({
@@ -61,7 +63,9 @@ export function runLocalHygiene(parsed: ParseResult): HygieneIssue[] {
       issues.push({
         code: "invalid_citekey",
         severity: "error",
-        message: `Entry @${entry.entryType} is missing a citekey.`,
+        message: zh
+          ? `@${entry.entryType} 条目缺少引用键（citekey）。`
+          : `Entry @${entry.entryType} is missing a citekey.`,
         line: entry.citekeyLine,
       });
     } else {
@@ -70,7 +74,9 @@ export function runLocalHygiene(parsed: ParseResult): HygieneIssue[] {
         issues.push({
           code: "duplicate_citekey",
           severity: "error",
-          message: `Duplicate citekey "${entry.citekey}" (first seen on line ${seenKeys.get(lowerKey)}).`,
+          message: zh
+            ? `引用键 “${entry.citekey}” 重复（首次出现在第 ${seenKeys.get(lowerKey)} 行）。`
+            : `Duplicate citekey "${entry.citekey}" (first seen on line ${seenKeys.get(lowerKey)}).`,
           line: entry.citekeyLine,
           citekey: entry.citekey,
         });
@@ -82,7 +88,9 @@ export function runLocalHygiene(parsed: ParseResult): HygieneIssue[] {
         issues.push({
           code: "invalid_citekey",
           severity: "warning",
-          message: `Citekey "${entry.citekey}" contains spaces or non-ASCII/special characters that may break LaTeX/BibTeX.`,
+          message: zh
+            ? `引用键 “${entry.citekey}” 包含空格或非 ASCII/特殊字符，可能导致 LaTeX/BibTeX 出错。`
+            : `Citekey "${entry.citekey}" contains spaces or non-ASCII/special characters that may break LaTeX/BibTeX.`,
           line: entry.citekeyLine,
           citekey: entry.citekey,
         });
@@ -98,7 +106,9 @@ export function runLocalHygiene(parsed: ParseResult): HygieneIssue[] {
           issues.push({
             code: "missing_required_field",
             severity: "warning",
-            message: `@${entry.entryType}{${entry.citekey}} is missing required field: ${group.join(" or ")}.`,
+            message: zh
+              ? `@${entry.entryType}{${entry.citekey}} 缺少必填字段：${group.join(" 或 ")}。`
+              : `@${entry.entryType}{${entry.citekey}} is missing required field: ${group.join(" or ")}.`,
             line: entry.startLine,
             citekey: entry.citekey,
           });
@@ -114,7 +124,9 @@ export function runLocalHygiene(parsed: ParseResult): HygieneIssue[] {
         issues.push({
           code: "duplicate_doi",
           severity: "warning",
-          message: `Duplicate DOI "${normDoi}" already used by "${prev.citekey}" (line ${prev.line}).`,
+          message: zh
+            ? `DOI “${normDoi}” 已被 “${prev.citekey}”（第 ${prev.line} 行）使用。`
+            : `Duplicate DOI "${normDoi}" already used by "${prev.citekey}" (line ${prev.line}).`,
           line: entry.fields.doi.line,
           citekey: entry.citekey,
         });
@@ -132,7 +144,9 @@ export function runLocalHygiene(parsed: ParseResult): HygieneIssue[] {
           issues.push({
             code: "near_duplicate_title",
             severity: "warning",
-            message: `Near-duplicate title matching "${prev.citekey}" (line ${prev.line}).`,
+            message: zh
+              ? `标题与 “${prev.citekey}”（第 ${prev.line} 行）近乎重复。`
+              : `Near-duplicate title matching "${prev.citekey}" (line ${prev.line}).`,
             line: entry.fields.title.line,
             citekey: entry.citekey,
           });
@@ -148,7 +162,9 @@ export function runLocalHygiene(parsed: ParseResult): HygieneIssue[] {
         issues.push({
           code: "placeholder_value",
           severity: "warning",
-          message: `Field "${f.name}" in "${entry.citekey}" looks like a placeholder: "${f.value}".`,
+          message: zh
+            ? `“${entry.citekey}” 中的字段 “${f.name}” 疑似占位符：“${f.value}”。`
+            : `Field "${f.name}" in "${entry.citekey}" looks like a placeholder: "${f.value}".`,
           line: f.line,
           citekey: entry.citekey,
         });
@@ -162,7 +178,9 @@ export function runLocalHygiene(parsed: ParseResult): HygieneIssue[] {
         issues.push({
           code: "invalid_year",
           severity: "warning",
-          message: `Suspicious or invalid year "${entry.fields.year.value}" in "${entry.citekey}".`,
+          message: zh
+            ? `“${entry.citekey}” 中的年份 “${entry.fields.year.value}” 可疑或无效。`
+            : `Suspicious or invalid year "${entry.fields.year.value}" in "${entry.citekey}".`,
           line: entry.fields.year.line,
           citekey: entry.citekey,
         });

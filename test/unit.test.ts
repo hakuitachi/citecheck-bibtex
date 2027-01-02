@@ -11,7 +11,9 @@ import { verifyEntries, FREE_ONLINE_LIMIT } from "../src/verify/verifier";
 import { applySafeFixToFile, computeSafeBibFix } from "../src/fixer/safeFixer";
 import { buildReport, formatReportMarkdown, formatReportJson } from "../src/report/exporter";
 import { LicenseManager, REVALIDATE_INTERVAL_MS, OFFLINE_GRACE_MS } from "../src/license/licenseManager";
-import { freeLimitPrompt, formatCheckOutput, proFooterLine } from "../src/report/checkSummary";
+import { freeLimitPrompt, formatCheckOutput, finishedSummary, proFooterLine } from "../src/report/checkSummary";
+import { titleSimilarity, authorOverlap } from "../src/verify/similarity";
+import { resolveLocale, setRuntimeLocale } from "../src/i18n";
 
 const FIXTURES_DIR = path.resolve(__dirname, "fixtures");
 
@@ -388,11 +390,15 @@ test("walkthrough manifest: 4 steps, packaged markdown media, real command links
   const root = path.resolve(__dirname, "..");
   const pkg = JSON.parse(await fs.readFile(path.join(root, "package.json"), "utf8"));
   assert.equal(pkg.version, "0.1.10");
+  // package.json display strings are %key% placeholders resolved from package.nls.json.
+  const nls = JSON.parse(await fs.readFile(path.join(root, "package.nls.json"), "utf8"));
+  const resolveNls = (value: unknown): string =>
+    String(value).replace(/%([A-Za-z0-9_.-]+)%/g, (_, key) => (key in nls ? nls[key] : `%${key}%`));
   const walks = pkg.contributes.walkthroughs;
   assert.equal(walks.length, 1);
   const walk = walks[0];
   assert.equal(walk.id, "citecheckGettingStarted");
-  assert.ok(walk.title && walk.description);
+  assert.ok(resolveNls(walk.title) && resolveNls(walk.description));
   assert.ok(walk.steps.length >= 3 && walk.steps.length <= 4);
 
   const commandIds = new Set(pkg.contributes.commands.map((c: { command: string }) => c.command));
@@ -403,12 +409,12 @@ test("walkthrough manifest: 4 steps, packaged markdown media, real command links
   const builtin = new Set(["workbench.action.files.openFile"]);
   const linked = new Set<string>();
   for (const step of walk.steps) {
-    assert.ok(step.id && step.title && step.description);
+    assert.ok(step.id && resolveNls(step.title) && resolveNls(step.description));
     assert.ok(step.media?.markdown, `step ${step.id} needs markdown media`);
     const mediaPath = path.join(root, step.media.markdown);
     const body = await fs.readFile(mediaPath, "utf8");
     assert.ok(body.trim().length > 0);
-    for (const m of String(step.description).matchAll(/\]\(command:([^)?\s]+)/g)) {
+    for (const m of resolveNls(step.description).matchAll(/\]\(command:([^)?\s]+)/g)) {
       linked.add(m[1]);
       assert.ok(commandIds.has(m[1]) || builtin.has(m[1]), `unknown command ${m[1]}`);
     }
@@ -417,8 +423,8 @@ test("walkthrough manifest: 4 steps, packaged markdown media, real command links
   assert.ok(linked.has("citecheck.unlockPro"));
   assert.ok(linked.has("citecheck.activateLicense"));
   const unlock = walk.steps.find((s: { id: string }) => s.id === "unlockPro");
-  assert.ok(unlock.description.includes("Unlock Pro ($15)"));
-  assert.ok(unlock.description.includes("Enter License Key"));
+  assert.ok(resolveNls(unlock.description).includes("Unlock Pro ($15)"));
+  assert.ok(resolveNls(unlock.description).includes("Enter License Key"));
 
   const ignore = await fs.readFile(path.join(root, ".vscodeignore"), "utf8");
   assert.equal(/^media/m.test(ignore), false);
@@ -465,14 +471,12 @@ test("accuracy: exact-title match with completely different authors is flagged a
 });
 
 test("accuracy: Unicode diacritics (Müller) and Chinese titles are preserved in similarity", async () => {
-  const { titleSimilarity, authorOverlap } = await import("../src/verify/similarity");
   assert.equal(authorOverlap("Müller, Rafael and Hinton, Geoffrey", ["Rafael Muller", "Geoffrey Hinton"]), 1);
   assert.ok(titleSimilarity("基于深度学习的机械故障诊断方法综述", "基于深度学习的机械故障诊断方法综述") === 1);
   assert.ok(titleSimilarity("基于深度学习的机械故障诊断方法综述", "基于深度学习的机械故障诊断") > 0.7);
 });
 
 test("Free tier says metadata matched and that retractions were not checked; singular hygiene wording", async () => {
-  const { finishedSummary } = await import("../src/report/checkSummary");
   const free = { fileName: "refs.bib", totalEntries: 7, checkedOnlineCount: 7, skippedFreeCount: 0, verified: 4, flagged: 3, hygieneIssues: 1, isPro: false };
   const out = formatCheckOutput(free);
   assert.ok(out.includes("Metadata matched: 4"));
@@ -489,4 +493,174 @@ test("Free tier says metadata matched and that retractions were not checked; sin
   assert.equal(formatCheckOutput(pro).includes("Retractions were not checked"), false);
   assert.ok(finishedSummary(pro).includes("4/7 verified"));
   assert.ok(formatCheckOutput({ ...free, hygieneIssues: 2 }).includes("Local hygiene issues: 2"));
+});
+
+test("i18n: resolveLocale maps Simplified Chinese tags to zh-cn and others to en", () => {
+  assert.equal(resolveLocale(undefined), "en");
+  assert.equal(resolveLocale("en"), "en");
+  assert.equal(resolveLocale("en-US"), "en");
+  assert.equal(resolveLocale("zh-TW"), "en");
+  assert.equal(resolveLocale("zh"), "zh-cn");
+  assert.equal(resolveLocale("zh-cn"), "zh-cn");
+  assert.equal(resolveLocale("zh-CN"), "zh-cn");
+  assert.equal(resolveLocale("zh_Hans"), "zh-cn");
+  assert.equal(resolveLocale("zh-SG"), "zh-cn");
+});
+
+test("i18n: check summary, hygiene, and verifier outputs localize cleanly in en and zh-cn", async () => {
+  const sample = await fs.readFile(path.join(FIXTURES_DIR, "sample-mixed.bib"), "utf8");
+  const parsed = parseBibTeX(sample);
+  const free = {
+    fileName: "refs.bib",
+    totalEntries: 7,
+    checkedOnlineCount: 7,
+    skippedFreeCount: 0,
+    verified: 4,
+    flagged: 3,
+    hygieneIssues: 1,
+    isPro: false,
+  };
+
+  try {
+    setRuntimeLocale("zh-cn");
+    const zhIssues = runLocalHygiene(parsed);
+    assert.ok(zhIssues.some((i) => /[\u4e00-\u9fff]/.test(i.message)), "Expected Chinese hygiene messages");
+
+    const zhOut = formatCheckOutput(free);
+    assert.ok(zhOut.includes("元数据已匹配") || zhOut.includes("免费版"), "Expected Chinese summary output");
+    const zhDone = finishedSummary(free);
+    assert.ok(/[\u4e00-\u9fff]/.test(zhDone), "Expected Chinese finishedSummary");
+
+    const zhReport = formatReportMarkdown(buildReport([{ filePath: "refs.bib", totalEntries: parsed.entries.length, checkedOnlineCount: 0, skippedFreeCount: 0, hygieneIssues: zhIssues, verificationResults: [] }], "free"));
+    assert.ok(/[\u4e00-\u9fff]/.test(zhReport), "Expected Chinese markdown report");
+
+    setRuntimeLocale("en");
+    const enOut = formatCheckOutput(free);
+    assert.ok(enOut.includes("Metadata matched: 4"));
+    const enDone = finishedSummary(free);
+    assert.ok(enDone.includes("4/7 metadata matched"));
+  } finally {
+    setRuntimeLocale("en");
+  }
+});
+
+test("i18n: mocked Creem license activation, invalid key, wrong product, and deactivation in both en and zh-cn", async () => {
+  let mode: "ok" | "not_found" | "wrong_product" = "ok";
+  const server = http.createServer((req, res) => {
+    const chunks: Buffer[] = [];
+    req.on("data", (c) => chunks.push(c));
+    req.on("end", () => {
+      const url = req.url || "";
+      res.setHeader("Content-Type", "application/json");
+      if (url === "/v1/client/licenses/activate") {
+        if (mode === "not_found") {
+          res.statusCode = 404;
+          res.end(JSON.stringify({ message: "License key not found" }));
+          return;
+        }
+        res.statusCode = 200;
+        res.end(
+          JSON.stringify({
+            id: "lic_i18n",
+            status: "active",
+            activation: 1,
+            activation_limit: 3,
+            product_id: mode === "wrong_product" ? "prod_other" : "prod_citecheck_live",
+            instance: { id: "inst_i18n", status: "active" },
+          })
+        );
+        return;
+      }
+      if (url === "/v1/client/licenses/deactivate") {
+        res.statusCode = 200;
+        res.end(JSON.stringify({ id: "lic_i18n", status: "inactive" }));
+        return;
+      }
+      res.statusCode = 404;
+      res.end(JSON.stringify({ message: "Unknown endpoint" }));
+    });
+  });
+
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", () => resolve()));
+  const addr = server.address();
+  assert.ok(addr && typeof addr === "object");
+  const baseUrl = `http://127.0.0.1:${addr.port}`;
+
+  try {
+    for (const locale of ["en", "zh-cn"] as const) {
+      const secretMap = new Map<string, string>();
+      const stateMap = new Map<string, unknown>();
+      const mgr = new LicenseManager({
+        secrets: {
+          get: async (k) => secretMap.get(k),
+          store: async (k, v) => { secretMap.set(k, v); },
+          delete: async (k) => { secretMap.delete(k); },
+        },
+        state: {
+          get: <T>(k: string) => stateMap.get(k) as T | undefined,
+          update: async (k, v) => { stateMap.set(k, v); },
+        },
+        getConfig: () => ({
+          expectedProductId: "prod_citecheck_live",
+          apiBaseUrl: baseUrl,
+          allowLocalTestLicense: false,
+        }),
+        getLocale: () => locale,
+      });
+
+      mode = "not_found";
+      const bad = await mgr.activate("INVALID-KEY");
+      assert.equal(bad.isPro, false);
+      if (locale === "zh-cn") {
+        assert.ok(/[\u4e00-\u9fff]/.test(bad.message), `Expected Chinese error message, got: ${bad.message}`);
+      }
+
+      mode = "wrong_product";
+      const wrong = await mgr.activate("WRONG-PROD-KEY");
+      assert.equal(wrong.isPro, false);
+      if (locale === "zh-cn") {
+        assert.ok(/[\u4e00-\u9fff]/.test(wrong.message), `Expected Chinese wrong-product message, got: ${wrong.message}`);
+      } else {
+        assert.ok(wrong.message.includes("different product"));
+      }
+
+      mode = "ok";
+      const good = await mgr.activate("VALID-KEY");
+      assert.equal(good.isPro, true);
+      if (locale === "zh-cn") {
+        assert.ok(/[\u4e00-\u9fff]/.test(good.message), `Expected Chinese activation message, got: ${good.message}`);
+      }
+
+      const deact = await mgr.deactivate();
+      assert.equal(deact.ok, true);
+      assert.equal(secretMap.size, 0);
+      if (locale === "zh-cn") {
+        assert.ok(/[\u4e00-\u9fff]/.test(deact.message), `Expected Chinese deactivation message, got: ${deact.message}`);
+      }
+    }
+  } finally {
+    server.close();
+  }
+});
+
+test("i18n: package.nls.json and package.nls.zh-cn.json cover all %key% placeholders and zh-cn walkthrough files exist", async () => {
+  const root = path.resolve(__dirname, "..");
+  const pkgRaw = await fs.readFile(path.join(root, "package.json"), "utf8");
+  const nlsEn = JSON.parse(await fs.readFile(path.join(root, "package.nls.json"), "utf8"));
+  const nlsZh = JSON.parse(await fs.readFile(path.join(root, "package.nls.zh-cn.json"), "utf8"));
+  const keys = [...new Set([...pkgRaw.matchAll(/%([a-zA-Z0-9._-]+)%/g)].map((m) => m[1]))];
+  assert.ok(keys.length >= 20);
+  for (const k of keys) {
+    assert.ok(k in nlsEn, `Missing key in package.nls.json: ${k}`);
+    assert.ok(k in nlsZh, `Missing key in package.nls.zh-cn.json: ${k}`);
+  }
+  for (const f of [
+    "01-open-bib-zh-cn.md",
+    "02-first-check-zh-cn.md",
+    "03-pro-capabilities-zh-cn.md",
+    "04-unlock-pro-zh-cn.md",
+  ]) {
+    const stat = await fs.stat(path.join(root, "media", "walkthrough", f));
+    assert.ok(stat.size > 50);
+  }
 });

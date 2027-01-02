@@ -1,3 +1,5 @@
+import { Locale, isZhCn } from "../i18n";
+
 export interface BibField {
   name: string; // normalized lowercase
   rawName: string;
@@ -76,7 +78,8 @@ function cleanBibValue(raw: string): string {
  * Lossless BibTeX parser that preserves exact raw entry text, character offsets,
  * and line numbers so downstream safe fixes never drop or corrupt entries.
  */
-export function parseBibTeX(input: string): ParseResult {
+export function parseBibTeX(input: string, locale?: Locale): ParseResult {
+  const zh = isZhCn(locale);
   const lineStarts = buildLineStarts(input);
   const entries: BibEntry[] = [];
   const syntaxIssues: ParseResult["syntaxIssues"] = [];
@@ -112,7 +115,7 @@ export function parseBibTeX(input: string): ParseResult {
     while (i < len && /\s/.test(input[i])) i++;
     if (i >= len || (input[i] !== "{" && input[i] !== "(")) {
       syntaxIssues.push({
-        message: `Expected '{' or '(' after @${rawEntryType}`,
+        message: zh ? `在 @${rawEntryType} 后应为 '{' 或 '('` : `Expected '{' or '(' after @${rawEntryType}`,
         line: startLine,
         offset: entryStart,
       });
@@ -167,7 +170,9 @@ export function parseBibTeX(input: string): ParseResult {
 
     if (malformed) {
       syntaxIssues.push({
-        message: `Unbalanced braces/parentheses in @${rawEntryType}{${citekey || "?"}}`,
+        message: zh
+          ? `@${rawEntryType}{${citekey || "?"}} 的花括号/圆括号不匹配`
+          : `Unbalanced braces/parentheses in @${rawEntryType}{${citekey || "?"}}`,
         line: startLine,
         offset: entryStart,
         citekey,

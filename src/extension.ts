@@ -14,6 +14,7 @@ import {
 } from "./report/exporter";
 import { finishedSummary, formatCheckOutput, freeLimitPrompt } from "./report/checkSummary";
 import { LicenseManager, LicenseConfig } from "./license/licenseManager";
+import { resolveLocale, setRuntimeLocale, t } from "./i18n";
 
 let diagnosticCollection: vscode.DiagnosticCollection;
 const ONBOARDING_SEEN_KEY = "citecheck.onboarding.seen";
@@ -94,8 +95,11 @@ function refreshLocalHygiene(doc: vscode.TextDocument): void {
 
 async function updateStatusBar(isPro: boolean, summaryText?: string): Promise<void> {
   if (!isPro && !summaryText && showFirstInstallHint) {
-    statusBarItem.text = "$(mortar-board) CiteCheck: Quick Start";
-    statusBarItem.tooltip = "New to CiteCheck for BibTeX? Click to open the 4-step Getting Started guide.";
+    statusBarItem.text = t("$(mortar-board) CiteCheck: Quick Start", "$(mortar-board) CiteCheck：快速开始");
+    statusBarItem.tooltip = t(
+      "New to CiteCheck for BibTeX? Click to open the 4-step Getting Started guide.",
+      "初次使用 CiteCheck for BibTeX？点击打开 4 步入门指南。"
+    );
     statusBarItem.command = "citecheck.openWalkthrough";
     statusBarItem.show();
     return;
@@ -103,11 +107,19 @@ async function updateStatusBar(isPro: boolean, summaryText?: string): Promise<vo
   if (isPro || summaryText) {
     showFirstInstallHint = false;
   }
-  const badge = isPro ? "$(verified-filled) CiteCheck Pro" : "$(book) CiteCheck Free · Unlock Pro ($15)";
+  const badge = isPro
+    ? "$(verified-filled) CiteCheck Pro"
+    : t("$(book) CiteCheck Free · Unlock Pro ($15)", "$(book) CiteCheck 免费版 · 解锁 Pro（$15）");
   statusBarItem.text = summaryText ? `${badge}: ${summaryText}` : badge;
   statusBarItem.tooltip = isPro
-    ? "CiteCheck for BibTeX Pro active — click to check license status"
-    : "CiteCheck for BibTeX Free (first 30 online checks/file). Retractions are not checked on the Free tier — click for Unlock Pro ($15)";
+    ? t(
+        "CiteCheck for BibTeX Pro active — click to check license status",
+        "CiteCheck for BibTeX Pro 已激活，点击查看许可证状态"
+      )
+    : t(
+        "CiteCheck for BibTeX Free (first 30 online checks/file). Retractions are not checked on the Free tier — click for Unlock Pro ($15)",
+        "CiteCheck for BibTeX 免费版（每文件前 30 条在线检查）。免费版未检查撤稿状态（撤稿检查为 Pro 功能），点击解锁 Pro（$15）"
+      );
   statusBarItem.command = isPro ? "citecheck.checkLicenseStatus" : "citecheck.statusBarAction";
   statusBarItem.show();
 }
@@ -124,14 +136,19 @@ async function openProCheckout(): Promise<void> {
 }
 
 async function promptUpgradeToPro(featureName: string): Promise<void> {
+  const unlockLabel = t("Unlock Pro ($15)", "解锁 Pro（$15）");
+  const enterKeyLabel = t("Enter License Key", "输入许可证密钥");
   const choice = await vscode.window.showInformationMessage(
-    `${featureName} is a CiteCheck Pro feature ($15 one-time via Creem, unlocks unlimited workspace scans, OpenAlex multi-source corroboration, retraction alerts, arXiv published upgrades, backup-first safe fix, and Markdown/JSON report export).`,
-    "Unlock Pro ($15)",
-    "Enter License Key"
+    t(
+      `${featureName} is a CiteCheck Pro feature ($15 one-time via Creem, unlocks unlimited workspace scans, OpenAlex multi-source corroboration, retraction alerts, arXiv published upgrades, backup-first safe fix, and Markdown/JSON report export).`,
+      `${featureName} 是 CiteCheck Pro 功能（$15 一次性买断，经 Creem 支付；可解锁无限工作区扫描、OpenAlex 多源交叉验证、撤稿提醒、arXiv 正式发表版本升级建议、备份优先的安全修复以及 Markdown/JSON 报告导出）。`
+    ),
+    unlockLabel,
+    enterKeyLabel
   );
-  if (choice === "Unlock Pro ($15)") {
+  if (choice === unlockLabel) {
     await openProCheckout();
-  } else if (choice === "Enter License Key") {
+  } else if (choice === enterKeyLabel) {
     await vscode.commands.executeCommand("citecheck.activateLicense");
   }
 }
@@ -149,7 +166,9 @@ async function scanSingleDocument(
     isPro,
     contactEmail,
     onProgress: (completed, total, citekey) => {
-      progress?.report({ message: `Checking ${completed}/${total}: ${citekey}` });
+      progress?.report({
+        message: t(`Checking ${completed}/${total}: ${citekey}`, `正在检查 ${completed}/${total}：${citekey}`),
+      });
     },
   });
 
@@ -178,14 +197,24 @@ async function resolveBibDocument(): Promise<vscode.TextDocument | undefined> {
   }
   const files = await vscode.workspace.findFiles("**/*.bib", WORKSPACE_EXCLUDE, 50);
   if (files.length === 0) {
-    vscode.window.showWarningMessage("CiteCheck: No .bib file found in workspace. Open a .bib file first to verify references.");
+    vscode.window.showWarningMessage(
+      t(
+        "CiteCheck: No .bib file found in workspace. Open a .bib file first to verify references.",
+        "CiteCheck：工作区中未找到 .bib 文件。请先打开 .bib 文件再验证参考文献。"
+      )
+    );
     return undefined;
   }
   let targetUri = files[0];
   if (files.length > 1) {
     const picked = await vscode.window.showQuickPick(
       files.map((u) => ({ label: vscode.workspace.asRelativePath(u), uri: u })),
-      { placeHolder: "Select a .bib file to verify with CiteCheck" }
+      {
+        placeHolder: t(
+          "Select a .bib file to verify with CiteCheck",
+          "选择要使用 CiteCheck 验证的 .bib 文件"
+        ),
+      }
     );
     if (!picked) return undefined;
     targetUri = picked.uri;
@@ -213,6 +242,9 @@ async function openSiblingTool(
 }
 
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
+  // UI follows the editor language; English remains the default everywhere else.
+  setRuntimeLocale(resolveLocale(vscode.env.language));
+
   diagnosticCollection = vscode.languages.createDiagnosticCollection("citecheck");
   statusBarItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
   outputChannel = vscode.window.createOutputChannel("CiteCheck");
@@ -257,7 +289,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       await vscode.window.withProgress(
         {
           location: vscode.ProgressLocation.Notification,
-          title: `CiteCheck: Verifying ${path.basename(editor.document.fileName)}...`,
+          title: t(
+            `CiteCheck: Verifying ${path.basename(editor.document.fileName)}...`,
+            `CiteCheck：正在验证 ${path.basename(editor.document.fileName)}...`
+          ),
           cancellable: false,
         },
         async (progress) => {
@@ -267,7 +302,13 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
             (r) => r.status !== "verified" && r.status !== "skipped_free_limit"
           ).length;
 
-          await updateStatusBar(lic.isPro, `${verified} ${lic.isPro ? "ok" : "metadata matched"}, ${issues} flagged`);
+          await updateStatusBar(
+            lic.isPro,
+            t(
+              `${verified} ${lic.isPro ? "ok" : "metadata matched"}, ${issues} flagged`,
+              `${verified} ${lic.isPro ? "已通过" : "条元数据已匹配"}，${issues} 处被标记`
+            )
+          );
 
           const counts = {
             fileName: path.basename(editor.document.fileName),
@@ -284,14 +325,16 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
           outputChannel.show(true);
 
           if (report.skippedFreeCount > 0) {
+            const unlockLabel = t("Unlock Pro ($15)", "解锁 Pro（$15）");
+            const enterKeyLabel = t("Enter License Key", "输入许可证密钥");
             const action = await vscode.window.showInformationMessage(
               freeLimitPrompt(counts),
-              "Unlock Pro ($15)",
-              "Enter License Key"
+              unlockLabel,
+              enterKeyLabel
             );
-            if (action === "Unlock Pro ($15)") {
+            if (action === unlockLabel) {
               await openProCheckout();
-            } else if (action === "Enter License Key") {
+            } else if (action === enterKeyLabel) {
               await vscode.commands.executeCommand("citecheck.activateLicense");
             }
           } else {
@@ -309,20 +352,25 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     vscode.commands.registerCommand("citecheck.verifyWorkspace", async () => {
       const lic = await licenseManager.checkStatus(false);
       if (!lic.isPro) {
-        await promptUpgradeToPro("Workspace-wide .bib scanning");
+        await promptUpgradeToPro(t("Workspace-wide .bib scanning", "全工作区 .bib 扫描"));
         return;
       }
 
       const bibFiles = await vscode.workspace.findFiles("**/*.bib", "**/node_modules/**");
       if (bibFiles.length === 0) {
-        vscode.window.showInformationMessage("CiteCheck: No .bib files found in workspace.");
+        vscode.window.showInformationMessage(
+          t("CiteCheck: No .bib files found in workspace.", "CiteCheck：工作区中未找到 .bib 文件。")
+        );
         return;
       }
 
       await vscode.window.withProgress(
         {
           location: vscode.ProgressLocation.Notification,
-          title: `CiteCheck Pro: Scanning ${bibFiles.length} .bib ${bibFiles.length === 1 ? "file" : "files"}...`,
+          title: t(
+            `CiteCheck Pro: Scanning ${bibFiles.length} .bib ${bibFiles.length === 1 ? "file" : "files"}...`,
+            `CiteCheck Pro：正在扫描 ${bibFiles.length} 个 .bib 文件...`
+          ),
           cancellable: false,
         },
         async (progress) => {
@@ -334,18 +382,24 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
             totalEntries += r.totalEntries;
             totalFlagged += r.verificationResults.filter((x) => x.status !== "verified").length;
           }
-          await updateStatusBar(true, `${bibFiles.length} files, ${totalFlagged} flagged`);
-          outputChannel.appendLine(
-            `CiteCheck Pro scanned ${bibFiles.length} ${bibFiles.length === 1 ? "file" : "files"} (${totalEntries} entries, ${totalFlagged} flagged). See Problems panel.`
+          await updateStatusBar(
+            true,
+            t(`${bibFiles.length} files, ${totalFlagged} flagged`, `${bibFiles.length} 个文件，${totalFlagged} 处被标记`)
           );
+          const scanLine = t(
+            `CiteCheck Pro scanned ${bibFiles.length} ${bibFiles.length === 1 ? "file" : "files"} (${totalEntries} entries, ${totalFlagged} flagged). See Problems panel.`,
+            `CiteCheck Pro 已扫描 ${bibFiles.length} 个文件（共 ${totalEntries} 个条目，${totalFlagged} 处被标记）。请查看“问题”面板。`
+          );
+          outputChannel.appendLine(scanLine);
           outputChannel.appendLine(
-            "CiteCheck Pro: unlimited entries, workspace scan, retraction checks, safe fix, and report export are active."
+            t(
+              "CiteCheck Pro: unlimited entries, workspace scan, retraction checks, safe fix, and report export are active.",
+              "CiteCheck Pro：无限条目、工作区扫描、撤稿检查、安全修复与报告导出已启用。"
+            )
           );
           outputChannel.appendLine("");
           outputChannel.show(true);
-          vscode.window.showInformationMessage(
-            `CiteCheck Pro scanned ${bibFiles.length} ${bibFiles.length === 1 ? "file" : "files"} (${totalEntries} entries, ${totalFlagged} flagged). See Problems panel.`
-          );
+          vscode.window.showInformationMessage(scanLine);
         }
       );
     })
@@ -356,13 +410,13 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     vscode.commands.registerCommand("citecheck.safeFixCurrentFile", async () => {
       const lic = await licenseManager.checkStatus(false);
       if (!lic.isPro) {
-        await promptUpgradeToPro("Backup-first Safe One-Click Fix");
+        await promptUpgradeToPro(t("Backup-first Safe One-Click Fix", "备份优先的安全一键修复"));
         return;
       }
 
       const editor = vscode.window.activeTextEditor;
       if (!editor || !editor.document.fileName.toLowerCase().endsWith(".bib")) {
-        vscode.window.showWarningMessage("CiteCheck: Open a .bib file first.");
+        vscode.window.showWarningMessage(t("CiteCheck: Open a .bib file first.", "CiteCheck：请先打开 .bib 文件。"));
         return;
       }
 
@@ -380,20 +434,32 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         .map((r) => ({ citekey: r.citekey, fixes: r.suggestedFixes! }));
 
       if (plans.length === 0) {
-        vscode.window.showInformationMessage("CiteCheck Pro: No automatic field fixes available for this file.");
+        vscode.window.showInformationMessage(
+          t(
+            "CiteCheck Pro: No automatic field fixes available for this file.",
+            "CiteCheck Pro：此文件没有可自动修复的字段。"
+          )
+        );
         return;
       }
 
+      const fixCount = plans.reduce((n, p) => n + p.fixes.length, 0);
       const confirm = await vscode.window.showInformationMessage(
-        `CiteCheck Pro will create a timestamped backup and apply ${plans.reduce((n, p) => n + p.fixes.length, 0)} verified field ${plans.reduce((n, p) => n + p.fixes.length, 0) === 1 ? "update" : "updates"} across ${plans.length} ${plans.length === 1 ? "entry" : "entries"}.`,
-        "Backup & Apply Fixes",
-        "Cancel"
+        t(
+          `CiteCheck Pro will create a timestamped backup and apply ${fixCount} verified field ${fixCount === 1 ? "update" : "updates"} across ${plans.length} ${plans.length === 1 ? "entry" : "entries"}.`,
+          `CiteCheck Pro 将创建带时间戳的备份，并对 ${plans.length} 个条目应用 ${fixCount} 处已验证的字段更新。`
+        ),
+        t("Backup & Apply Fixes", "备份并应用修复"),
+        t("Cancel", "取消")
       );
-      if (confirm !== "Backup & Apply Fixes") return;
+      if (confirm !== t("Backup & Apply Fixes", "备份并应用修复")) return;
 
       const outcome = await applySafeFixToFile(editor.document.uri.fsPath, plans);
       vscode.window.showInformationMessage(
-        `CiteCheck Pro applied ${outcome.appliedCount} fix(es) (${outcome.newEntryCount}/${outcome.originalEntryCount} entries preserved). Backup saved to ${path.basename(outcome.backupPath || "")}.`
+        t(
+          `CiteCheck Pro applied ${outcome.appliedCount} fix(es) (${outcome.newEntryCount}/${outcome.originalEntryCount} entries preserved). Backup saved to ${path.basename(outcome.backupPath || "")}.`,
+          `CiteCheck Pro 已应用 ${outcome.appliedCount} 处修复（保留 ${outcome.newEntryCount}/${outcome.originalEntryCount} 个条目）。备份已保存到 ${path.basename(outcome.backupPath || "")}。`
+        )
       );
     })
   );
@@ -403,18 +469,25 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     vscode.commands.registerCommand("citecheck.exportReport", async () => {
       const lic = await licenseManager.checkStatus(false);
       if (!lic.isPro) {
-        await promptUpgradeToPro("Verification Report Export (Markdown & JSON)");
+        await promptUpgradeToPro(
+          t("Verification Report Export (Markdown & JSON)", "验证报告导出（Markdown 与 JSON）")
+        );
         return;
       }
 
       const reports = [...lastScanByUri.values()];
       if (reports.length === 0) {
-        vscode.window.showWarningMessage("CiteCheck: Run a verification scan first before exporting a report.");
+        vscode.window.showWarningMessage(
+          t(
+            "CiteCheck: Run a verification scan first before exporting a report.",
+            "CiteCheck：请先运行验证扫描，然后再导出报告。"
+          )
+        );
         return;
       }
 
       const format = await vscode.window.showQuickPick(["Markdown (.md)", "JSON (.json)"], {
-        placeHolder: "Choose report export format",
+        placeHolder: t("Choose report export format", "选择报告导出格式"),
       });
       if (!format) return;
 
@@ -433,7 +506,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       if (!saveUri) return;
 
       await fs.writeFile(saveUri.fsPath, content, "utf8");
-      vscode.window.showInformationMessage(`CiteCheck Pro report exported to ${saveUri.fsPath}`);
+      vscode.window.showInformationMessage(
+        t(`CiteCheck Pro report exported to ${saveUri.fsPath}`, `CiteCheck Pro 报告已导出到 ${saveUri.fsPath}`)
+      );
     })
   );
 
@@ -472,28 +547,35 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       const lic = await licenseManager.checkStatus(false);
       await updateStatusBar(lic.isPro);
       if (lic.isPro) {
-        vscode.window.showInformationMessage(`CiteCheck License Status: ${lic.message}`);
+        vscode.window.showInformationMessage(
+          t(`CiteCheck License Status: ${lic.message}`, `CiteCheck 许可证状态：${lic.message}`)
+        );
         return;
       }
       const choice = await vscode.window.showQuickPick(
         [
           {
-            label: "Unlock Pro ($15)",
-            description: "One-time purchase on Creem",
+            label: t("Unlock Pro ($15)", "解锁 Pro（$15）"),
+            description: t("One-time purchase on Creem", "在 Creem 上一次性购买"),
             action: "checkout",
           },
           {
-            label: "Enter License Key",
-            description: "Activate a key from your Creem receipt",
+            label: t("Enter License Key", "输入许可证密钥"),
+            description: t("Activate a key from your Creem receipt", "激活 Creem 收据中的密钥"),
             action: "activate",
           },
           {
-            label: "Check License Status",
+            label: t("Check License Status", "检查许可证状态"),
             description: lic.message,
             action: "status",
           },
         ],
-        { placeHolder: "CiteCheck Free — unlock Pro or activate a license" }
+        {
+          placeHolder: t(
+            "CiteCheck Free — unlock Pro or activate a license",
+            "CiteCheck 免费版，解锁 Pro 或激活许可证"
+          ),
+        }
       );
       if (!choice) return;
       if (choice.action === "checkout") {
@@ -501,7 +583,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       } else if (choice.action === "activate") {
         await vscode.commands.executeCommand("citecheck.activateLicense");
       } else if (choice.action === "status") {
-        vscode.window.showInformationMessage(`CiteCheck License Status: ${lic.message}`);
+        vscode.window.showInformationMessage(
+          t(`CiteCheck License Status: ${lic.message}`, `CiteCheck 许可证状态：${lic.message}`)
+        );
       }
     })
   );
@@ -510,7 +594,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   context.subscriptions.push(
     vscode.commands.registerCommand("citecheck.activateLicense", async () => {
       const key = await vscode.window.showInputBox({
-        prompt: "Enter your CiteCheck for BibTeX Pro license key (from Creem receipt)",
+        prompt: t(
+          "Enter your CiteCheck for BibTeX Pro license key (from Creem receipt)",
+          "输入你的 CiteCheck for BibTeX Pro 许可证密钥（来自 Creem 收据）"
+        ),
         placeHolder: "XXXX-XXXX-XXXX-XXXX",
         ignoreFocusOut: true,
         password: false,
@@ -520,9 +607,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       const res = await licenseManager.activate(key);
       await updateStatusBar(res.isPro);
       if (res.isPro) {
-        vscode.window.showInformationMessage(`CiteCheck: ${res.message}`);
+        vscode.window.showInformationMessage(t(`CiteCheck: ${res.message}`, `CiteCheck：${res.message}`));
       } else {
-        vscode.window.showErrorMessage(`CiteCheck: ${res.message}`);
+        vscode.window.showErrorMessage(t(`CiteCheck: ${res.message}`, `CiteCheck：${res.message}`));
       }
     })
   );
@@ -532,26 +619,32 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     vscode.commands.registerCommand("citecheck.checkLicenseStatus", async () => {
       const res = await licenseManager.checkStatus(true);
       await updateStatusBar(res.isPro);
-      vscode.window.showInformationMessage(`CiteCheck License Status: ${res.message}`);
+      vscode.window.showInformationMessage(
+        t(`CiteCheck License Status: ${res.message}`, `CiteCheck 许可证状态：${res.message}`)
+      );
     })
   );
 
   // Command 7: Deactivate Pro License on This Device
   context.subscriptions.push(
     vscode.commands.registerCommand("citecheck.deactivateLicense", async () => {
+      const deactivateLabel = t("Deactivate", "停用");
       const confirm = await vscode.window.showWarningMessage(
-        "Deactivate your CiteCheck Pro license on this device and free its activation slot?",
-        "Deactivate",
-        "Cancel"
+        t(
+          "Deactivate your CiteCheck Pro license on this device and free its activation slot?",
+          "要在此设备上停用 CiteCheck Pro 许可证并释放其激活名额吗？"
+        ),
+        deactivateLabel,
+        t("Cancel", "取消")
       );
-      if (confirm !== "Deactivate") return;
+      if (confirm !== deactivateLabel) return;
 
       const res = await licenseManager.deactivate();
       await updateStatusBar(false);
       if (res.ok) {
-        vscode.window.showInformationMessage(`CiteCheck: ${res.message}`);
+        vscode.window.showInformationMessage(t(`CiteCheck: ${res.message}`, `CiteCheck：${res.message}`));
       } else {
-        vscode.window.showWarningMessage(`CiteCheck: ${res.message}`);
+        vscode.window.showWarningMessage(t(`CiteCheck: ${res.message}`, `CiteCheck：${res.message}`));
       }
     })
   );

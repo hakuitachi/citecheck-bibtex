@@ -2,6 +2,7 @@ import * as fs from "fs/promises";
 import * as path from "path";
 import { parseBibTeX, BibEntry } from "../bibtex/parser";
 import { SuggestedFieldFix } from "../verify/verifier";
+import { Locale, isZhCn } from "../i18n";
 
 export interface EntryFixPlan {
   citekey: string;
@@ -29,7 +30,7 @@ function formatTimestamp(now: Date): string {
  * Surgically updates or inserts fields inside a single raw BibTeX entry string
  * without touching any other entry in the file.
  */
-function applyFixesToEntryText(entry: BibEntry, fixes: SuggestedFieldFix[]): { newText: string; applied: string[] } {
+function applyFixesToEntryText(entry: BibEntry, fixes: SuggestedFieldFix[], zh: boolean): { newText: string; applied: string[] } {
   let text = entry.rawText;
   const applied: string[] = [];
 
@@ -50,13 +51,17 @@ function applyFixesToEntryText(entry: BibEntry, fixes: SuggestedFieldFix[]): { n
         relStart,
         relEnd,
         replacement: `${existing.rawName} = ${formattedVal}`,
-        desc: `${entry.citekey}: updated ${fieldName} -> ${fix.newValue}`,
+        desc: zh
+          ? `${entry.citekey}：已更新 ${fieldName} -> ${fix.newValue}`
+          : `${entry.citekey}: updated ${fieldName} -> ${fix.newValue}`,
       });
     } else {
       insertions.push({
         field: fieldName,
         newValue: fix.newValue,
-        desc: `${entry.citekey}: added ${fieldName} = {${fix.newValue}}`,
+        desc: zh
+          ? `${entry.citekey}：已添加 ${fieldName} = {${fix.newValue}}`
+          : `${entry.citekey}: added ${fieldName} = {${fix.newValue}}`,
       });
     }
   }
@@ -89,9 +94,11 @@ function applyFixesToEntryText(entry: BibEntry, fixes: SuggestedFieldFix[]): { n
  */
 export function computeSafeBibFix(
   originalContent: string,
-  plans: EntryFixPlan[]
+  plans: EntryFixPlan[],
+  locale?: Locale
 ): SafeFixOutcome {
-  const originalParsed = parseBibTeX(originalContent);
+  const zh = isZhCn(locale);
+  const originalParsed = parseBibTeX(originalContent, locale);
   const planMap = new Map<string, SuggestedFieldFix[]>();
   for (const p of plans) {
     if (p.fixes.length > 0) {
@@ -106,7 +113,7 @@ export function computeSafeBibFix(
     if (entry.malformed) continue; // Never mutate malformed entries automatically
     const fixes = planMap.get(entry.citekey);
     if (!fixes || fixes.length === 0) continue;
-    const { newText, applied } = applyFixesToEntryText(entry, fixes);
+    const { newText, applied } = applyFixesToEntryText(entry, fixes, zh);
     if (applied.length > 0) {
       replacements.push({ start: entry.startOffset, end: entry.endOffset, text: newText });
       appliedDetails.push(...applied);
@@ -120,10 +127,12 @@ export function computeSafeBibFix(
     updatedContent = updatedContent.slice(0, r.start) + r.text + updatedContent.slice(r.end);
   }
 
-  const verifiedParsed = parseBibTeX(updatedContent);
+  const verifiedParsed = parseBibTeX(updatedContent, locale);
   if (verifiedParsed.entries.length !== originalParsed.entries.length) {
     throw new Error(
-      `SafeFix safety invariant violated: entry count changed from ${originalParsed.entries.length} to ${verifiedParsed.entries.length}. Aborting fix.`
+      zh
+        ? `安全修复违反了安全不变量：条目数从 ${originalParsed.entries.length} 变为 ${verifiedParsed.entries.length}。正在中止修复。`
+        : `SafeFix safety invariant violated: entry count changed from ${originalParsed.entries.length} to ${verifiedParsed.entries.length}. Aborting fix.`
     );
   }
 
@@ -142,10 +151,11 @@ export function computeSafeBibFix(
 export async function applySafeFixToFile(
   filePath: string,
   plans: EntryFixPlan[],
-  now: Date = new Date()
+  now: Date = new Date(),
+  locale?: Locale
 ): Promise<SafeFixOutcome> {
   const originalContent = await fs.readFile(filePath, "utf8");
-  const outcome = computeSafeBibFix(originalContent, plans);
+  const outcome = computeSafeBibFix(originalContent, plans, locale);
   if (outcome.appliedCount === 0) {
     return outcome;
   }

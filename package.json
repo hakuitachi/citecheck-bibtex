@@ -1,7 +1,7 @@
 {
   "name": "citecheck-bibtex",
-  "displayName": "CiteCheck — BibTeX Citation, DOI & Retraction Verifier",
-  "description": "BibTeX citation checker for .bib files: verify references and DOIs against Crossref, OpenAlex, and arXiv, and flag DOI mismatches, fabricated citations, and retractions.",
+  "displayName": "%displayName%",
+  "description": "%description%",
   "version": "0.1.10",
   "publisher": "draftledger",
   "pricing": "Free",
@@ -45,76 +45,76 @@
     "commands": [
       {
         "command": "citecheck.verifyCurrentFile",
-        "title": "CiteCheck: Verify Current .bib File"
+        "title": "%command.verifyCurrentFile.title%"
       },
       {
         "command": "citecheck.verifyWorkspace",
-        "title": "CiteCheck: Verify All Workspace .bib Files (Pro)"
+        "title": "%command.verifyWorkspace.title%"
       },
       {
         "command": "citecheck.safeFixCurrentFile",
-        "title": "CiteCheck: Safe Fix .bib (Backup First, Pro)"
+        "title": "%command.safeFixCurrentFile.title%"
       },
       {
         "command": "citecheck.exportReport",
-        "title": "CiteCheck: Export Verification Report (Pro)"
+        "title": "%command.exportReport.title%"
       },
       {
         "command": "citecheck.activateLicense",
-        "title": "CiteCheck: Activate Pro License"
+        "title": "%command.activateLicense.title%"
       },
       {
         "command": "citecheck.checkLicenseStatus",
-        "title": "CiteCheck: Check License Status"
+        "title": "%command.checkLicenseStatus.title%"
       },
       {
         "command": "citecheck.deactivateLicense",
-        "title": "CiteCheck: Deactivate Pro License on This Device"
+        "title": "%command.deactivateLicense.title%"
       },
       {
         "command": "citecheck.unlockPro",
-        "title": "CiteCheck: Unlock Pro ($15)"
+        "title": "%command.unlockPro.title%"
       },
       {
         "command": "citecheck.openWalkthrough",
-        "title": "CiteCheck: Open Getting Started Walkthrough"
+        "title": "%command.openWalkthrough.title%"
       },
       {
         "command": "citecheck.openBooktabsStudio",
-        "title": "CiteCheck: Open Booktabs Studio"
+        "title": "%command.openBooktabsStudio.title%"
       },
       {
         "command": "citecheck.openLatexPreflight",
-        "title": "CiteCheck: Open LaTeX Preflight"
+        "title": "%command.openLatexPreflight.title%"
       }
     ],
     "configuration": {
-      "title": "CiteCheck for BibTeX",
+      "title": "%config.title%",
       "properties": {
         "citecheck.contactEmail": {
           "type": "string",
           "default": "",
-          "description": "Optional contact email included in Crossref & OpenAlex polite User-Agent headers for higher rate limits."
+          "description": "%config.contactEmail.description%"
         },
         "citecheck.creem.productId": {
           "type": "string",
           "default": "prod_2HmM85AaBdc7B5iLs4me6K",
-          "description": "Creem Pro Product ID used to verify that a license key belongs to CiteCheck for BibTeX Pro (live product prod_2HmM85AaBdc7B5iLs4me6K)."
+          "description": "%config.creem.productId.description%"
         },
         "citecheck.creem.checkoutUrl": {
           "type": "string",
           "default": "https://www.creem.io/payment/prod_2HmM85AaBdc7B5iLs4me6K",
-          "description": "External Creem checkout URL opened when upgrading to Pro ($15 one-time)."
+          "description": "%config.creem.checkoutUrl.description%"
         },
         "citecheck.creem.apiBaseUrl": {
           "type": "string",
           "default": "https://api.creem.io",
-          "description": "Creem License Client API base URL (use https://test-api.creem.io only for Creem test mode)."
+          "description": "%config.creem.apiBaseUrl.description%"
         },
         "citecheck.dev.allowLocalTestLicense": {
           "type": "boolean",
           "default": false,
-          "description": "Developer/QA only: enable local offline test license key acceptance for pre-release testing. Must remain false in production."
+          "description": "%config.dev.allowLocalTestLicense.description%"
         }
       }
     },
@@ -130,13 +130,13 @@
     "walkthroughs": [
       {
         "id": "citecheckGettingStarted",
-        "title": "Get Started with CiteCheck for BibTeX",
-        "description": "Verify BibTeX references locally against Crossref & OpenAlex in four short steps.",
+        "title": "%walkthrough.title%",
+        "description": "%walkthrough.description%",
         "steps": [
           {
             "id": "openBib",
-            "title": "Open a .bib file",
-            "description": "Open the BibTeX file you want to check.\n[Open File](command:workbench.action.files.openFile)",
+            "title": "%walkthrough.step.openBib.title%",
+            "description": "%walkthrough.step.openBib.description%",
             "media": {
               "markdown": "media/walkthrough/01-open-bib.md"
             },
@@ -146,8 +146,8 @@
           },
           {
             "id": "firstCheck",
-            "title": "Run your first local verification",
-            "description": "Check the open .bib file against Crossref and review the results in the Problems panel.\n[Verify Current .bib File](command:citecheck.verifyCurrentFile)",
+            "title": "%walkthrough.step.firstCheck.title%",
+            "description": "%walkthrough.step.firstCheck.description%",
             "media": {
               "markdown": "media/walkthrough/02-first-check.md"
             },
@@ -157,16 +157,16 @@
           },
           {
             "id": "proCapabilities",
-            "title": "Review Pro capabilities",
-            "description": "Pro ($15 one-time) adds unlimited entries, batch DOI/Crossref/retraction checks across the workspace, and report export.\n[Try Workspace Scan (Pro)](command:citecheck.verifyWorkspace)\n[Try Report Export (Pro)](command:citecheck.exportReport)",
+            "title": "%walkthrough.step.proCapabilities.title%",
+            "description": "%walkthrough.step.proCapabilities.description%",
             "media": {
               "markdown": "media/walkthrough/03-pro-capabilities.md"
             }
           },
           {
             "id": "unlockPro",
-            "title": "Unlock Pro ($15)",
-            "description": "Buy Pro once on Creem, then activate the license key from your receipt.\n[Unlock Pro ($15)](command:citecheck.unlockPro)\n[Enter License Key](command:citecheck.activateLicense)\n\nOther steps before you submit:\nBooktabs Studio turns experiment logs into publication tables.\n[Booktabs Studio](command:citecheck.openBooktabsStudio)\nLaTeX Preflight checks the manuscript for broken references, missing figures, and leftover TODOs.\n[LaTeX Preflight](command:citecheck.openLatexPreflight)",
+            "title": "%walkthrough.step.unlockPro.title%",
+            "description": "%walkthrough.step.unlockPro.description%",
             "media": {
               "markdown": "media/walkthrough/04-unlock-pro.md"
             },
